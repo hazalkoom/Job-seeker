@@ -29,6 +29,7 @@ Company/slug pairs come from the CSV registry plus environment overrides.
 | `smartrecruiters.py` | SmartRecruiters | Pages company postings, prefilters titles, and follows public detail references for description sections. |
 | `recruitee.py` | Recruitee | Reads offers and requirements, builds the public posting URL, and labels short descriptions as summaries. |
 | `bamboohr.py` | BambooHR | Reads public careers lists, structured locations, remote indicators, and posting metadata. Missing listing identifiers are discarded. |
+| `pinpoint.py` | Pinpoint | Joins full JSON role sections and RSS publication by numeric job ID. Missing RSS dates stay missing; deadline is not publication. Two GETs per board. |
 | `teamtailor.py` | Teamtailor | One public RSS GET per tenant; namespaced city/country locations, original item dates and explicit hybrid/onsite/remote status. |
 | `breezy.py` | Breezy HR | Reads a public positions feed, workplace metadata, dates, and descriptions. |
 

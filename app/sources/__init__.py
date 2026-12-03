@@ -13,6 +13,7 @@ PROVIDERS = (
     ("bamboohr", "bamboohr_companies"),
     ("breezy", "breezy_companies"),
     ("teamtailor", "teamtailor_companies"),
+    ("pinpoint", "pinpoint_boards"),
     ("workingnomads", None),
     ("fourdayweek", None),
     ("remoteok", None),

@@ -9,6 +9,7 @@
 | `test_himalayas.py` | Published versus updated/missing dates, bounded pagination, repeated-page termination, and Egypt filtering. |
 | `test_international.py` | European Tech Opportunities and Nomado24 field mapping, uncertain geography, provider pagination, query/category failures, source registration, and attribution. |
 | `test_remotive.py` | Single-request polling budget, field fidelity, malformed-feed failures and valid empty catalogues. |
+| `test_pinpoint.py` | Exact JSON/RSS job-ID joins, custom hosts, original dates, missing identity/date, request count and partial/total tenant failures. |
 | `test_teamtailor.py` | Namespaced locations, full descriptions, workplace fidelity, per-item dates, employer identity and board-failure isolation. |
 | `test_rss.py` | RSS/Atom date/link semantics, independent feed failures, redacted diagnostics, worldwide versus remote-only evidence, and avoidance of feed-label employer guesses, explicit-region precedence and rejection of HTML masquerading as feeds. |
 | `test_transport.py` | GET-only shared transport and retries for selected temporary HTTP statuses. |

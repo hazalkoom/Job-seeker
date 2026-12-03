@@ -81,3 +81,8 @@ proves worldwide eligibility; provider candidate-location text is retained.
 `TEAMTAILOR_COMPANIES` uses `Company:subdomain` pairs and supplements registry rows.
 `ENABLE_TEAMTAILOR` defaults to true. Each board costs one RSS GET per cycle; worksite
 locations remain distinct from explicit candidate-country restrictions.
+
+`PINPOINT_BOARDS` uses `Company:subdomain` pairs and supplements registry rows.
+`ENABLE_PINPOINT` defaults to true. Two GETs fetch JSON metadata and RSS publication
+evidence per tenant. Only exact job-ID joins receive a date; unmatched posts remain
+undated and fail freshness. Pinpoint deadlines are never treated as posting dates.
