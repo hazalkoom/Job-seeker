@@ -53,7 +53,7 @@ listing. Existing entries are preserved during cleanup.
 Additional boards can be supplied as `Company:slug;Company:slug` through
 `GREENHOUSE_BOARDS`, `LEVER_SITES`, `ASHBY_BOARDS`, `WORKABLE_ACCOUNTS`,
 `SMARTRECRUITERS_COMPANIES`, `RECRUITEE_COMPANIES`, `BAMBOOHR_COMPANIES`, and
-`BREEZY_COMPANIES`. Environment entries override a duplicate registry slug.
+`BREEZY_COMPANIES`, and `TEAMTAILOR_COMPANIES`. Environment entries override a duplicate registry slug.
 
 Each connector has `ENABLE_<UPPERCASE_MODULE_NAME>`, defaulting to true. Examples:
 `ENABLE_GREENHOUSE=false`, `ENABLE_HN_JOBS=false`, `ENABLE_GOOGLE_JOBS=false`.
@@ -77,3 +77,7 @@ job-country evidence. Publication can be delayed by the provider up to 48 hours.
 `ENABLE_WORKINGNOMADS` defaults to true and makes one public-subset GET per cycle.
 It needs no key and does not access premium jobs. Its remote label alone never
 proves worldwide eligibility; provider candidate-location text is retained.
+
+`TEAMTAILOR_COMPANIES` uses `Company:subdomain` pairs and supplements registry rows.
+`ENABLE_TEAMTAILOR` defaults to true. Each board costs one RSS GET per cycle; worksite
+locations remain distinct from explicit candidate-country restrictions.

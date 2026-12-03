@@ -9,6 +9,7 @@
 | SmartRecruiters | Paged postings and public detail references | Registered companies |
 | Recruitee | Offers API | Configured companies |
 | BambooHR | Careers listings | Configured companies |
+| Teamtailor | Public RSS with location namespace | Configured company tenants |
 | Breezy | Public positions feed | Configured companies |
 | Working Nomads | Officially linked public JSON subset | Remote roles with listing-level location evidence |
 | 4dayweek | Documented paged v2 API | Egypt and general remote jobs; structured country evidence |

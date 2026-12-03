@@ -52,7 +52,10 @@ def parse_feed_date(value):
 
 
 def feed_items(text: str) -> list[ET.Element]:
-    root = ET.fromstring(text)
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise ValueError("Invalid public job-feed XML") from exc
     if local_name(root.tag) not in {"rss", "feed", "rdf"}:
         raise ValueError("Expected an RSS or Atom feed")
     return [item for item in root.iter() if local_name(item.tag) in {"item", "entry"}]
