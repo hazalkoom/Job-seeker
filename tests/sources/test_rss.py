@@ -96,3 +96,19 @@ def test_html_response_does_not_silently_become_empty_feed(monkeypatch):
     monkeypatch.setattr(rss_feeds, "get_text", lambda _url: "<html><body>Unavailable</body></html>")
     with pytest.raises(RuntimeError, match="All configured RSS feeds failed"):
         rss_feeds.fetch_jobs()
+
+
+def test_real_work_feed_proves_remote_arrangement_but_not_country(monkeypatch):
+    _feeds(monkeypatch, (("Real Work From Anywhere", "https://www.realworkfromanywhere.com/rss.xml"),))
+    monkeypatch.setattr(
+        rss_feeds, "get_text", lambda _url: RSS.format(description="Junior Python and Django developer.")
+    )
+    job = rss_feeds.fetch_jobs()[0]
+    assert job.remote and job.eligibility == "" and job.description_quality == "summary"
+
+
+def test_python_feed_does_not_imply_remote_work(monkeypatch):
+    _feeds(monkeypatch, (("Python.org Jobs", "https://www.python.org/jobs/feed/rss/"),))
+    monkeypatch.setattr(rss_feeds, "get_text", lambda _url: RSS.format(description="Python development in Germany."))
+    job = rss_feeds.fetch_jobs()[0]
+    assert not job.remote and job.location == "Germany" and job.description_quality == "summary"

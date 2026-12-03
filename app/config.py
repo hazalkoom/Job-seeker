@@ -23,6 +23,8 @@ DEFAULT_GOOGLE_JOBS_ROTATING_QUERIES = (
     "junior workflow automation developer",
 )
 DEFAULT_RSS = (
+    ("Python.org Jobs", "https://www.python.org/jobs/feed/rss/"),
+    ("Real Work From Anywhere", "https://www.realworkfromanywhere.com/rss.xml"),
     ("We Work Remotely Backend", "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss"),
     ("We Work Remotely Full Stack", "https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss"),
     ("Startup Jobs", "https://startup.jobs/feeds/jobs?role=engineering&workplace=remote"),

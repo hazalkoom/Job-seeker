@@ -42,7 +42,7 @@ does not remove these preferences.
 
 `CAREER_PAGES=Company|https://example.com/careers;Other|https://other.example/jobs`
 adds public crawl seeds. `RSS_FEEDS=Label|URL;Label|URL` replaces the built-in feed
-list. An empty feed value uses the built-ins; use `ENABLE_RSS_FEEDS=false` to disable.
+list (Python.org, Real Work From Anywhere, WWR backend/full-stack, Startup Jobs). An empty feed value uses the built-ins; use `ENABLE_RSS_FEEDS=false` to disable.
 
 ## ATS registry and toggles
 

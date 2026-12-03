@@ -62,3 +62,9 @@ Remotive recommends at most four API requests/day and requires source credit plu
 link to its listing. The adapter uses one catalogue GET per cycle; the four scheduled
 cycles fit that guidance. Retries and extra manual/dry runs count too. Avoid extra
 Remotive-enabled runs; set `ENABLE_REMOTIVE=false` when repeating diagnostics.
+
+Default RSS coverage adds Python.org Jobs and Real Work From Anywhere to the existing
+WWR backend/full-stack and Startup Jobs feeds. Python.org mixes onsite/remote jobs;
+Real Work From Anywhere identifies a remote feed, not universal hiring permission.
+All generic feeds remain summary-quality evidence and preserve item publication dates.
+Set `RSS_FEEDS` to replace defaults or `ENABLE_RSS_FEEDS=false` to disable them.

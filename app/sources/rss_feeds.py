@@ -33,7 +33,7 @@ def _rss_company(item, title, feed_name):
 def _is_remote_feed(name, url):
     parsed = urlparse(url)
     return (
-        (parsed.hostname or "").endswith("weworkremotely.com")
+        (parsed.hostname or "").removeprefix("www.") in {"weworkremotely.com", "realworkfromanywhere.com"}
         or "remote" in name.casefold()
         or "/remote-" in parsed.path
         or "remote" in parse_qs(parsed.query).get("workplace", [])
