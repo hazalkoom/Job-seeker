@@ -22,7 +22,4 @@ class Job:
 
     @property
     def text(self) -> str:
-        return " ".join(
-            str(value or "")
-            for value in (self.title, self.description, self.employment_type)
-        )
+        return " ".join(str(value or "") for value in (self.title, self.description, self.employment_type))

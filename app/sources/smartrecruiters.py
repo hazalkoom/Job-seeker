@@ -1,44 +1,56 @@
-from __future__ import annotations
+"""Paged public SmartRecruiters listings and public description references."""
 
+import httpx
 from app.config import settings
-from app.models import Job
-from app.sources.common import get_json, normalize_job
+from app.matching import is_relevant_title
+from app.sources.common import collect_boards, get_json, map_jobs, normalize_job, records
 
 
-def fetch_jobs() -> list[Job]:
-    jobs: list[Job] = []
-    for company, comp_id in settings.smartrecruiters_companies:
-        try:
-            # Query SmartRecruiters postings for this company
-            data = get_json(f"https://api.smartrecruiters.com/v1/companies/{comp_id}/postings", params={"limit": 50})
-        except Exception:
-            continue
-        content = data.get("content", []) if isinstance(data, dict) else []
-        for item in content:
-            if not isinstance(item, dict):
-                continue
-            loc_data = item.get("location") or {}
-            city = loc_data.get("city", "")
-            country = loc_data.get("country", "")
-            remote = bool(loc_data.get("remote", False))
-            location = ", ".join(p for p in (city, country) if p) or ("Remote" if remote else "Location not supplied")
-            url = f"https://jobs.smartrecruiters.com/{comp_id}/{item.get('id')}"
-            posted_at = item.get("releasedDate") or item.get("createdOn") or ""
-            job = normalize_job(
-                source=f"smartrecruiters:{comp_id}",
-                source_id=item.get("id") or url,
-                title=item.get("name"),
-                company=company,
-                location=location,
-                url=url,
-                description="",  # SmartRecruiters postings list doesn't include full body, full body enriched on need
-                posted_at=posted_at,
-                date_kind="posted" if item.get("releasedDate") else "unknown",
-                remote=remote,
-                workplace_type="remote" if remote else "unknown",
-                eligibility=location,
-                description_quality="summary",
-            )
-            if job:
-                jobs.append(job)
+def _description(item):
+    reference = str(item.get("ref") or "")
+    if not reference.startswith("https://api.smartrecruiters.com/"):
+        return ""
+    try:
+        details = get_json(reference)
+        sections = details.get("jobAd", {}).get("sections", {})
+        return " ".join(str(section.get("text", "")) for section in sections.values() if isinstance(section, dict))
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return ""
+
+
+def _parse(item, company, slug):
+    location = item.get("location") or {}
+    description = _description(item)
+    return normalize_job(
+        source=f"smartrecruiters:{slug}",
+        source_id=item.get("id"),
+        title=item.get("name"),
+        company=company,
+        location=", ".join(str(location.get(k)) for k in ("city", "country") if location.get(k)),
+        url=f"https://jobs.smartrecruiters.com/{slug}/{item.get('id')}",
+        description=description,
+        posted_at=item.get("releasedDate") or item.get("createdOn"),
+        date_kind="posted" if item.get("releasedDate") else "unknown",
+        remote=bool(location.get("remote")),
+        eligibility=", ".join(str(location.get(k)) for k in ("city", "country") if location.get(k)),
+        description_quality="full" if description else "metadata",
+    )
+
+
+def _read_board(company, slug):
+    jobs = []
+    for page in range(settings.source_max_pages):
+        data = get_json(
+            f"https://api.smartrecruiters.com/v1/companies/{slug}/postings", params={"limit": 100, "offset": page * 100}
+        )
+        items = records(data, "content")
+        jobs.extend(
+            map_jobs([item for item in items if is_relevant_title(item.get("name", ""))], _parse, company, slug)
+        )
+        if len(items) < 100:
+            break
     return jobs
+
+
+def fetch_jobs():
+    return collect_boards(settings.smartrecruiters_companies, _read_board)

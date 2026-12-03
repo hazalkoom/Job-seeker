@@ -1,1 +1,1 @@
-"""Personal Job Hunter application."""
+"""Job discovery, qualification, and Telegram alerts."""

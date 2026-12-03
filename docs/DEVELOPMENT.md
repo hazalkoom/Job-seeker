@@ -1,0 +1,33 @@
+# Development
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+python -m ruff check app jobhunter tests .github/scripts run_once.py
+python -m ruff format --check app jobhunter tests .github/scripts run_once.py
+```
+
+CI runs those checks on Python 3.11 and 3.12 for pushes and pull requests.
+The stable check names are `Python 3.11`, `Python 3.12`, and `Workflow lint`;
+workflow syntax is checked with actionlint. JUnit results are retained for seven days. It does not install Chromium or run live
+job searches. Tests isolate dotenv configuration, block live HTTP, and use temporary
+SQLite databases and mocked provider responses.
+
+Keep one purpose per module. Sources own provider-specific fetching and parsing;
+matching owns qualification; discovery coordinates; storage owns persistence;
+Telegram owns delivery. Only Telegram may issue an outbound POST request. Do not
+reintroduce candidate profiles, application automation, or CV dependencies.
+
+Python functions and test helpers must be no longer than 20 physical lines, including the signature
+and docstring. An AST-based test checks every function under `app/`, `jobhunter/`, and `tests/`, `.github/scripts/`, plus `run_once.py`.
+Split responsibilities into named helpers rather than compressing unrelated statements
+onto one line. Declarative mappings and rule lists can remain outside functions.
+
+Source tests should check field normalization, date semantics, eligibility preservation,
+pagination limits, and partial failures. Delivery tests should check receipt timing,
+retries, duplicates, and failed sends. Keep meaningful matching regressions when
+reorganizing code. The test suite is deliberately about discovery and delivery.
+
+The project keeps the small `run_once.py` entry point for existing local search
+schedules. New commands belong in `app/cli.py`; adding a new feature is not a reason
+to create another overlapping operational script.
