@@ -9,7 +9,7 @@ This package decides whether a normalized listing is a `match`, `review`, or
 | `engine.py` | Coordinates title, skill, work-rights, experience, location, freshness, and quality checks. `Evidence` holds a single decision's reasons and concerns; `classify(Job)` returns status, score, reasons, and concerns. |
 | `rules.py` | Declarative target/excluded roles, technologies, seniority, language, city, country, and regional patterns. Preferences belong here rather than inside source adapters. |
 | `dates.py` | `parse_date` handles ISO timestamps and epoch seconds/milliseconds; naive timestamps are treated as UTC. `posting_age` checks the configured freshness window and rejects missing, invalid, or unexpectedly future dates. |
-| `eligibility.py` | Separates workplace location from permission to work from Egypt. Explicit restrictions and structured Himalayas country/timezone fields take priority over broad worldwide language. |
+| `eligibility.py` | Separates workplace location from permission to work from Egypt. Explicit restrictions and versioned explicit country lists and structured Himalayas country/timezone fields take priority over broad worldwide language. |
 | `experience.py` | Extracts quoted mandatory/preferred experience mentions. `ExperienceAssessment` keeps evidence and separate maxima; required ranges use the upper bound. HTML paragraphs remain separate when parsing raw descriptions. |
 | `scoring.py` | Scores role alignment, technologies, entry-level wording, and location. Applies role-specific ceilings so support and secondary frontend roles do not outrank the strongest backend matches by accident. |
 | `README.md` | This file-by-file package guide. |
@@ -32,3 +32,8 @@ positive and counterexample tests in the matching suite under `tests/matching/`.
 
 See [architecture](../../docs/ARCHITECTURE.md) for the whole pipeline. New source
 adapters must preserve evidence instead of embedding their own matching policies.
+
+`countries:v1:` followed by a JSON country-name/code list means an explicit applicant
+allow-list. Egypt/EG permits; a nonempty concrete list excluding Egypt blocks. Empty,
+malformed or unsupported versions stay unknown. Ordinary timezone overlap and GCC
+labels never establish permission to hire from Egypt.

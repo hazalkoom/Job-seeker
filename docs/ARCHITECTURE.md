@@ -21,7 +21,9 @@ JavaScript rendering, account login, and CAPTCHA handling are outside this servi
 
 Matching lives in `app/matching/`: declarative preferences, date checks, experience
 extraction, location evidence, scoring, and a small orchestration engine. Explicit
-country restrictions take precedence over broad worldwide wording. Himalayas country
+country restrictions take precedence over broad worldwide wording. Versioned explicit
+country lists stay distinct from office locations; GCC/timezone overlap alone does
+not establish permission to hire from Egypt. Himalayas country
 and timezone lists are retained separately from workplace location. A range such as
 1–3 required years is evaluated conservatively using its upper bound. Degree
 requirements alone are not used to reject jobs.

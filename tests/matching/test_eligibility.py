@@ -1,4 +1,6 @@
 from datetime import datetime, timedelta, timezone
+import json
+import pytest
 
 from app.matching import classify
 from app.models import Job
@@ -179,3 +181,38 @@ def test_ordinary_foreign_office_mention_does_not_reject_remote_job():
 
     assert status == "match"
     assert not concerns
+
+
+@pytest.mark.parametrize(
+    "location", ["Remote GCC", "Remote UTC+2", "Remote UTC+0 to UTC+5", "Natively remote", "Remote CET"]
+)
+def test_timezone_or_gcc_does_not_prove_egypt_eligibility(job_factory, location):
+    job = job_factory(location=location, remote=True, workplace_type="remote", eligibility="")
+    status, _, _, concerns = classify(job)
+    assert status == "review"
+    assert any("applicants in Egypt" in concern for concern in concerns)
+
+
+@pytest.mark.parametrize("location", ["Remote EMEA", "Remote MENA", "Remote Africa", "Remote Middle East"])
+def test_actual_egypt_inclusive_regions_remain_eligible(job_factory, location):
+    job = job_factory(location=location, remote=True, workplace_type="remote", eligibility="")
+    assert classify(job)[0] == "match"
+
+
+@pytest.mark.parametrize(
+    "countries,status", [(["Egypt", "Brazil"], "match"), (["EG"], "match"), (["Latvia"], "reject")]
+)
+def test_versioned_country_lists_override_worldwide_text(job_factory, countries, status):
+    job = job_factory(location="Remote worldwide", remote=True, eligibility="countries:v1:" + json.dumps(countries))
+    assert classify(job)[0] == status
+
+
+@pytest.mark.parametrize("payload", ["[]", "{}", "null", "[1]", "[null]", '[""]', "broken"])
+def test_malformed_country_evidence_stays_uncertain(job_factory, payload):
+    job = job_factory(location="Remote worldwide", remote=True, eligibility="countries:v1:" + payload)
+    assert classify(job)[0] == "review"
+
+
+def test_unknown_country_metadata_version_stays_uncertain(job_factory):
+    job = job_factory(location="Remote worldwide", remote=True, eligibility='countries:v2:["Egypt"]')
+    assert classify(job)[0] == "review"

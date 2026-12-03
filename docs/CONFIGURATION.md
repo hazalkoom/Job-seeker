@@ -17,7 +17,7 @@ loading, which CI and the scheduled workflow use. Never commit credentials.
 | `MAX_REQUIRED_EXPERIENCE_YEARS` | 2 | Mandatory professional-experience ceiling |
 | `MAX_POSTING_AGE_DAYS` | 7 | Freshness window |
 | `REQUIRE_FULL_DESCRIPTION_FOR_MATCH` | true | Snippets/metadata require review |
-| `ALLOW_REGIONAL_EMEA` | true | Accept compatible regional/timezone eligibility |
+| `ALLOW_REGIONAL_EMEA` | true | Accept explicit Egypt-inclusive regional eligibility |
 | `DATABASE_PATH` | root `jobs.sqlite3` | SQLite discovery history |
 
 The role/technology preferences are explicit patterns in `app/matching/rules.py`.

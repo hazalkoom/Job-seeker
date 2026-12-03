@@ -14,22 +14,25 @@ def explicit_restriction(description):
     return ""
 
 
-def timezone_range_includes_egypt(text):
-    for match in r._TZ_RANGE.finditer(text):
-        low, high = sorted(int(value.replace(" ", "")) for value in match.groups())
-        if low <= 2 <= high and high - low <= 12:
-            return True
-    return False
-
-
 def regional_eligibility(location, description):
-    if has(r.REGIONAL_ELIGIBILITY, location) or timezone_range_includes_egypt(location):
+    if has(r.REGIONAL_ELIGIBILITY, location):
         return True
     segments = re.split(r"[\r\n•▪●◦]+|(?<=[.!?;])\s+", description)
-    return any(
-        (has(r.REGIONAL_ELIGIBILITY, s) or timezone_range_includes_egypt(s)) and has(r.REGIONAL_ELIGIBILITY_CONTEXT, s)
-        for s in segments
-    )
+    return any(has(r.REGIONAL_ELIGIBILITY, s) and has(r.REGIONAL_ELIGIBILITY_CONTEXT, s) for s in segments)
+
+
+def _explicit_country_eligibility(value):
+    try:
+        countries = json.loads(value.removeprefix("countries:v1:"))
+    except (ValueError, TypeError):
+        return "unknown", "Source candidate-country list could not be parsed"
+    if not isinstance(countries, list) or not countries or not all(isinstance(c, str) and c.strip() for c in countries):
+        return "unknown", "Source candidate-country list is missing or malformed"
+    if any(c.strip().casefold() in {"egypt", "eg", "arab republic of egypt"} for c in countries):
+        return "allowed", "Source candidate-country list permits Egypt"
+    if any(c.strip().casefold() in {"worldwide", "unknown", "anywhere", "global"} for c in countries):
+        return "unknown", "Source country labels need manual verification"
+    return "blocked", "Source candidate-country list excludes Egypt: " + ", ".join(countries)
 
 
 def _egypt_country(country):
@@ -70,6 +73,10 @@ def _timezone_restriction(timezones):
 
 
 def structured_eligibility(value):
+    if value.startswith("countries:v1:"):
+        return _explicit_country_eligibility(value)
+    if value.startswith("countries:"):
+        return "unknown", "Unsupported candidate-country metadata version"
     if not value.startswith("himalayas:v1:"):
         return None
     try:
@@ -96,7 +103,7 @@ def is_local(job):
 def _country_list_excludes_egypt(value):
     if not value or has(r.EGYPT_ELIGIBILITY + [r"\begypt\b"], value):
         return False
-    if has(r.REGIONAL_ELIGIBILITY, value) or timezone_range_includes_egypt(value):
+    if has(r.REGIONAL_ELIGIBILITY, value):
         return False
     return has(r.RESTRICTED_COUNTRY_TERMS, value)
 
