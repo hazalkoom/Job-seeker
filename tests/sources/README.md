@@ -3,6 +3,7 @@
 | File | Coverage |
 |---|---|
 | `test_career_pages.py` | Nested JSON-LD, real employer/date/country preservation, robots restrictions, same-host traversal, page limits, and application/login-link exclusions. |
+| `test_workable.py` | Actual widget `telecommuting`/legacy flags, secondary Egyptian locations and unverified creation dates. |
 | `test_workingnomads.py` | One free-subset request, original evidence, country precedence, missing fields and malformed/empty payloads. |
 | `test_fourdayweek.py` | Job-country precedence, publication semantics, bounded/repeated pagination, duplicate queries and visible provider failures. |
 | `test_google_jobs.py` | Query rotation/budgets, ISO publication-date handling, and preference for employer links. |

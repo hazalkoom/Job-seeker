@@ -20,8 +20,20 @@ def _description(item, slug):
         return ""
 
 
+def _location(item):
+    places = records(item, "locations") or [item]
+    return "; ".join(", ".join(str(place[key]) for key in ("city", "country") if place.get(key)) for place in places)
+
+
+def _remote(item, location):
+    return (
+        bool(item.get("telecommuting") or item.get("telecommute"))
+        or "remote" in f"{location} {item.get('title', '')}".casefold()
+    )
+
+
 def _parse(item, company, slug):
-    location = ", ".join(str(item.get(key) or "") for key in ("city", "country") if item.get(key))
+    location = _location(item)
     description = _description(item, slug)
     return normalize_job(
         source=f"workable:{slug}",
@@ -33,7 +45,7 @@ def _parse(item, company, slug):
         description=description,
         posted_at=first(item, "published_on", "created_at"),
         date_kind="posted" if item.get("published_on") else "unknown",
-        remote=bool(item.get("telecommute")) or "remote" in f"{location} {item.get('title', '')}".casefold(),
+        remote=_remote(item, location),
         eligibility=location,
         description_quality="full" if description else "unknown",
     )

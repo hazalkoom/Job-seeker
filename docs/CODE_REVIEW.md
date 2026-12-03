@@ -39,3 +39,10 @@ line. Avoid reorganizing unrelated modules while adding sources.
   easy to monkeypatch and follow current ownership.
 
 Each selected finding must receive a focused offline regression and a small commit.
+
+## Additional finding from real payload smoke review
+
+Workable widget records use `telecommuting`, while the old parser only inspected
+`telecommute`; it also discarded secondary structured worksite locations. Preserve
+both remote flags and every supplied city/country before adding the new employers.
+Focused synthetic tests cover this schema correction as its own small commit.

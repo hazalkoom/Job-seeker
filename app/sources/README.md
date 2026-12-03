@@ -25,7 +25,7 @@ Company/slug pairs come from the CSV registry plus environment overrides.
 | `greenhouse.py` | Greenhouse | Requests board content, prefilters relevant titles, and can fetch a missing description for a fresh listing. Keeps first-published versus updated evidence separate. |
 | `lever.py` | Lever | Combines public description sections and lists; maps workplace and commitment fields. Distinguishes creation and update timestamps. |
 | `ashby.py` | Ashby | Reads the public posting feed, full descriptions, remote flags, and publication/update fields. |
-| `workable.py` | Workable | Reads widget listings and eligible fresh job details. Joins description, requirements, and benefits without application interaction. |
+| `workable.py` | Workable | Reads widget listings and eligible fresh job details. Joins description, requirements, and benefits without application interaction. Keeps every structured worksite and widget/legacy remote flags. |
 | `smartrecruiters.py` | SmartRecruiters | Pages company postings, prefilters titles, and follows public detail references for description sections. |
 | `recruitee.py` | Recruitee | Reads offers and requirements, builds the public posting URL, and labels short descriptions as summaries. |
 | `bamboohr.py` | BambooHR | Reads public careers lists, structured locations, remote indicators, and posting metadata. Missing listing identifiers are discarded. |
