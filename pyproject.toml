@@ -6,5 +6,7 @@ line-length = 120
 select = ["F", "E9"]
 
 [tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers -ra"
+xfail_strict = true
 pythonpath = ["."]
 testpaths = ["tests"]

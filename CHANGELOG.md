@@ -2,6 +2,10 @@
 
 ## Unreleased — source expansion
 
+- Hardened offline tests against alternate HTTP clients and DNS/TCP calls; added
+  local documentation-link regressions, strict pytest settings, CI collection
+  evidence, failure artifacts and main/PR triggers without duplicate branch runs.
+
 - Added guides for every project-owned folder, a root file map, six architecture
   decision records, binding code standards, and an ordered implementation plan.
 - Recorded 132 dated public endpoint/link observations and rejected inaccessible/unsuitable

@@ -54,7 +54,7 @@ unknown remote eligibility remains review. Missing publication evidence stays mi
 Provider/board failures are isolated and visible. New settings reach scheduled runs.
 All offline and remote required checks must pass on the published head.
 
-## Outcome
+## Source expansion outcome
 
 Implementation and local verification complete on 2026-12-03. Scope delivered:
 
@@ -78,7 +78,29 @@ code/documentation head `d42ac5c47272b6c838cc50936f5858f2459158e9` passed all fo
 remote checks: Python 3.11, Python 3.12, Workflow lint and SonarCloud Code Analysis.
 The final documentation-only commit records this result and replaces three stale
 provider-help links, bringing the audit to 132 observations. GitHub checks on the PR
-remain the authoritative status for the latest head. The work is split into 31 small
-commits, beginning with the documentation-only milestone. PR #3 remains open for
-review; this work did not merge or dispatch production discovery. Missing dates, uncertain candidate countries, at-least-once delivery
+remain the authoritative status for the latest head. The source expansion stage used 31 small
+commits, beginning with the documentation-only milestone. At that stage PR #3 was
+open for review and production discovery had not been dispatched. Missing dates, uncertain candidate countries, at-least-once delivery
 and historical registry limitations remain explicit in the relevant guides.
+
+
+## CI and testing follow-up
+
+The user subsequently authorized CI/test improvements, final PR review and merge.
+This follow-up adds:
+
+- HTTPX sync/async default-transport and DNS/TCP guards, with alternate-client and
+  MockTransport regressions. Tests do not need socket permissions or live services.
+- Local Markdown-link validation inside the regular offline suite.
+- Strict pytest configuration/markers and strict unexpected xfail passes.
+- Explicit collection of all `tests/`, a saved inventory, a single full-suite run per
+  Python version, slow-test output and JUnit/inventory artifacts even after failure.
+- Main-branch push plus PR/manual triggers to avoid duplicate feature-branch matrix
+  runs, retaining Python 3.11, Python 3.12 and Workflow lint protected check names.
+- Explicit Bash pipefail so `tee` cannot hide collection failures.
+
+Local validation: 249 tests, Ruff lint/format and actionlint pass. The new source,
+matching, configuration, registry, documentation and network-guard tests all appear
+in the collection inventory. No new dependency or production workflow change is
+needed. Final review and merge must use the exact published head after all required
+remote checks pass; GitHub records the actual merge and main-branch CI outcome.

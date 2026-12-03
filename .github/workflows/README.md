@@ -2,7 +2,7 @@
 
 | File | What it does |
 |---|---|
-| `ci.yml` | Checks pushes, pull requests, and manual CI dispatches. Preserves required check names `Workflow lint`, `Python 3.11`, and `Python 3.12`; uses checksum-verified actionlint, hashed wheel-only dependencies, Ruff, offline tests, CLI smoke checks, and seven-day JUnit artifacts. |
+| `ci.yml` | Checks main pushes, pull requests, and manual CI dispatches. Preserves required check names `Workflow lint`, `Python 3.11`, and `Python 3.12`; uses checksum-verified actionlint, hashed wheel-only dependencies, Ruff, strict full-suite offline tests, explicit collection inventory, CLI smoke checks, and seven-day JUnit/inventory artifacts. |
 | `job-hunter.yml` | Main-branch discovery and Telegram delivery, manually or on the enabled Cairo schedule. Maps current source/filter/budget settings explicitly, preserves the existing environment secret scope, restores trusted notification history, validates SQLite, and uploads state/reports. |
 | `README.md` | This workflow-file guide. |
 
