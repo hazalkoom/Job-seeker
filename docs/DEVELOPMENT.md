@@ -13,8 +13,10 @@ python -m ruff format --check app jobhunter tests .github/scripts run_once.py
 CI runs those checks on Python 3.11 and 3.12 for pushes and pull requests.
 The stable check names are `Python 3.11`, `Python 3.12`, and `Workflow lint`;
 workflow syntax is checked with actionlint. JUnit results are retained for seven days. It does not install Chromium or run live
-job searches. Tests isolate dotenv configuration, block the HTTPX GET/POST entry points used by
-current adapters, and use temporary SQLite databases and mocked provider responses.
+job searches. Tests isolate dotenv configuration and block HTTPX GET/POST plus in-process DNS/TCP
+connection primitives. Alternate HTTP clients and urllib cannot silently access the
+network; explicit mocked transports remain supported. Tests use temporary SQLite
+databases and synthetic provider responses.
 
 Keep one purpose per module. Sources own provider-specific fetching and parsing;
 matching owns qualification; discovery coordinates; storage owns persistence;
