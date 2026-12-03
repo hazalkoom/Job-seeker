@@ -12,6 +12,20 @@ means the search/delivery cycle completed, 1 means all sources failed or deliver
 failed, and 2 means configuration or local I/O needs attention. Individual source
 failures are included in the JSON report while other sources continue.
 
+CLI run reports include `run_id` and `elapsed_seconds` (monotonic duration). The same
+ID appears in stderr log lines. `source_errors` retains `source` and exception-class
+`error`, with `http_status` for HTTP response failures, such as 403 or 429. Raw
+exception messages and request URLs are deliberately omitted. Local command errors
+name the error class and suggest configuration, filesystem or SQLite checks.
+
+To investigate a real search, use `python -m jobhunter --verbose run --dry-run`.
+This still contacts providers and can spend credits. Verbose application logs show
+each source's worker execution time and result count, including timing on failures;
+they do not enable HTTPX/httpcore request logging. Normal logs remain warning-level.
+JSON stays on stdout and progress/errors go to stderr, so redirecting stdout keeps
+a parseable report. Do not share local environment files or enable HTTP wire logging
+to diagnose a credential-bearing integration.
+
 The database remains at the existing root path unless `DATABASE_PATH` is set. Keep
 it between runs to preserve notification receipts. Back up the database before moving
 it. Existing legacy tables stay intact but are not used by this service. There is no

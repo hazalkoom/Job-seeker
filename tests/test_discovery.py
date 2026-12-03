@@ -1,5 +1,7 @@
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+import logging
+import httpx
 from app import discovery, storage, telegram
 
 
@@ -15,6 +17,42 @@ def test_source_failure_does_not_suppress_other_results(job_factory):
     jobs, counts, errors = discovery.fetch_all([("broken", broken), ("working", lambda: [job_factory()])])
     assert len(jobs) == 1 and counts == {"broken": 0, "working": 1}
     assert errors == [{"source": "broken", "error": "RuntimeError"}]
+
+
+def test_source_http_failure_reports_status_without_request_or_exception_details(caplog):
+    request = httpx.Request("GET", "https://private:secret-marker@example.invalid/feed?key=secret-marker")
+    response = httpx.Response(429, request=request)
+
+    def broken():
+        raise httpx.HTTPStatusError("secret-marker", request=request, response=response)
+
+    jobs, counts, errors = discovery.fetch_all([("fixture", broken)])
+    assert not jobs and counts == {"fixture": 0}
+    assert errors == [{"source": "fixture", "error": "HTTPStatusError", "http_status": 429}]
+    assert "source_failed source=fixture error=HTTPStatusError http_status=429" in caplog.text
+    assert "secret-marker" not in caplog.text and "example.invalid" not in caplog.text
+
+
+def test_source_progress_measures_worker_execution_without_logging_job_content(monkeypatch, caplog, job_factory):
+    clock = iter((10.0, 10.125))
+    monkeypatch.setattr(discovery, "monotonic", lambda: next(clock))
+    caplog.set_level(logging.INFO, logger="app.discovery")
+    discovery.fetch_all([("fixture", lambda: [job_factory(title="private-marker")])])
+    assert "source_finished source=fixture elapsed_seconds=0.125" in caplog.text
+    assert "source_complete source=fixture jobs=1" in caplog.text
+    assert "private-marker" not in caplog.text
+
+
+def test_failed_sources_still_report_execution_time(monkeypatch, caplog):
+    def broken():
+        raise ValueError("private-marker")
+
+    clock = iter((20.0, 20.25))
+    monkeypatch.setattr(discovery, "monotonic", lambda: next(clock))
+    caplog.set_level(logging.INFO, logger="app.discovery")
+    discovery.fetch_all([("fixture", broken)])
+    assert "source_finished source=fixture elapsed_seconds=0.250" in caplog.text
+    assert "private-marker" not in caplog.text
 
 
 def test_url_and_ats_aliases_keep_the_best_description(job_factory):

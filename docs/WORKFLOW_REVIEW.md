@@ -43,3 +43,7 @@ cycle as verification. The final outcome is recorded after implementation.
   Ruff lint/format, Bash syntax, dependency compatibility, harmless CLI smoke checks
   and checksum-verified actionlint 1.7.7 pass. Eleven new helper tests use temporary
   workspaces and fake Python/actionlint commands; no job search or delivery occurred.
+- Source/CLI observability: focused CLI/discovery tests and architecture/documentation
+  guards pass on Python 3.12. Safe HTTP status reporting, worker timing, command-error
+  redaction and a standalone correlated stdout/stderr run are covered. HTTP library
+  INFO logs remain disabled when application verbose mode is enabled.

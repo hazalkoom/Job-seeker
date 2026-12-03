@@ -14,8 +14,8 @@ No real Telegram credentials or live source requests are needed.
 | `test_configuration.py` | Ensures all provider flags/prerequisites reach scheduled runs and new public settings have examples and docs. |
 | `test_documentation.py` | Requires folder guides, immediate-file inventories and resolvable local Markdown links; external URLs are never fetched. |
 | `test_dev_tools.py` | Synthetic Git workspaces and fake commands verify context/change summaries, full/focused selection, dotenv isolation and fail-fast offline development checks. |
-| `test_cli.py` | Command dispatch, dry-run intent, exit codes, actionable configuration failures, and rejection of removed submission arguments. |
-| `test_discovery.py` | Source isolation, best-evidence deduplication, dry-run side effects, retries after failed delivery, receipt suppression, alert limits, requalification, and stale-queue starvation regression. |
+| `test_cli.py` | Dispatch, dry-run intent, exit codes, safe error hints, run ID/duration, application-only verbose logging, and rejection of removed submission arguments. |
+| `test_discovery.py` | Source isolation/status/timing and diagnostic redaction, best-evidence deduplication, dry-run side effects, delivery retries/receipts, alert limits, requalification, and stale-queue starvation regression. |
 | `test_offline.py` | Alternate HTTP clients, urllib, DNS, direct TCP and working MockTransport fixtures. |
 | `test_registry.py` | Public board registry uniqueness, valid tenants/providers and verified Egyptian board loading. |
 | `test_storage.py` | Additive legacy migration, required legacy timestamps, imported notification receipts, no creation on read-only lookup, no new reject-row bloat, and alias filtering before limits. |

@@ -95,3 +95,12 @@ python -m pytest -q tests --durations=10 --junitxml=test-results/junit.xml
 No new test dependency is needed. Tests guard default HTTPX transports and common
 in-process DNS/TCP entry points; use explicit fake responses or `httpx.MockTransport`
 when exercising a real HTTP client. Do not enable live network to fix a unit test.
+
+## Debugging without exposing requests
+
+Source failures use safe source names, exception classes and optional HTTP status;
+never add raw exception strings, request URLs, response bodies or settings dumps.
+`--verbose` enables only application progress, including monotonic source durations.
+CLI JSON and stderr logs share a run ID; see [operations](OPERATIONS.md) for live-search
+diagnostics. Unit tests can capture these events with pytest's `caplog` and replace
+`monotonic` with a deterministic clock, without contacting a provider or sleeping.
