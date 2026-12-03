@@ -103,6 +103,11 @@ This cleanup does not change OS timers or remote repository secrets/settings.
   or Egypt eligibility. Expand company-board coverage rather than hiding the evidence.
 - Delivery error: check the bot can post to the chat. Records are not marked delivered
   on a rejected API request and remain eligible for the next run.
+  Temporary HTTP responses get at most three attempts, with delays capped at 60
+  seconds. Missing/malformed/nonfinite retry metadata falls back to one then two
+  seconds; it cannot crash the batch. Verbose retry logs contain status, attempt and
+  delay only. After exhaustion, the run reports a delivery failure and leaves history
+  pending without recording a receipt.
 - Source error: check the named source configuration and public endpoint. Tests are
   offline; passing tests do not certify that third-party APIs are currently available.
 - Too many results: lower `MAX_ALERTS_PER_RUN`, raise score thresholds, disable review

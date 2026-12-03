@@ -20,7 +20,7 @@ No real Telegram credentials or live source requests are needed.
 | `test_offline.py` | Alternate HTTP clients, urllib, DNS, direct TCP and working MockTransport fixtures. |
 | `test_registry.py` | Public board registry uniqueness, valid tenants/providers and verified Egyptian board loading. |
 | `test_storage.py` | Additive legacy migration, required legacy timestamps, imported notification receipts, no creation on read-only lookup, no new reject-row bloat, and alias filtering before limits. |
-| `test_telegram.py` | HTML escaping, review labels, manual links, rejection handling, bounded retry behavior, and Telegram-only posting. |
+| `test_telegram.py` | HTML escaping, review labels, manual links, rejection handling, bounded retry behavior with malformed/nonfinite delay metadata, safe progress and Telegram-only posting. |
 | `test_text.py` | HTML script/style removal, experience paragraph separation, and long remote-location separator regressions. |
 | `test_workflow_history.py` | Read-only acceptance of valid history and rejection of missing, corrupt, or unrelated SQLite snapshots. |
 | [`matching/`](matching/README.md) | Pure qualification and scoring behavior. |

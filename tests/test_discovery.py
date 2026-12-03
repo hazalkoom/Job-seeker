@@ -94,6 +94,20 @@ def test_failed_delivery_stays_pending_and_is_retried(database, monkeypatch, job
     assert not storage.pending_jobs()
 
 
+def test_malformed_telegram_retry_metadata_reports_failure_and_preserves_pending_history(
+    database, monkeypatch, job_factory
+):
+    monkeypatch.setattr(telegram, "configured", lambda: True)
+    monkeypatch.setattr(discovery, "fetch_all", lambda: ([job_factory()], {"fixture": 1}, []))
+    monkeypatch.setattr(telegram, "_post", lambda _payload: (429, {"parameters": ["invalid"]}))
+    monkeypatch.setattr(telegram.time, "sleep", lambda _seconds: None)
+    report = discovery.run_once()
+    assert report["delivery_failures"] == 1 and report["telegram_messages_sent"] == 0
+    assert len(storage.pending_jobs()) == 1
+    with storage.connection(readonly=True) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM discovery_receipts").fetchone()[0] == 0
+
+
 def test_alert_limit_leaves_unsent_jobs_pending(database, monkeypatch, job_factory):
     sent = []
     _enable_delivery(monkeypatch, sent)

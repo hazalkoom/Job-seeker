@@ -2,6 +2,7 @@
 
 from html import escape
 import logging
+from math import isfinite
 import time
 import httpx
 from app.config import settings
@@ -65,6 +66,17 @@ def _post(payload):
         return 0, {}
 
 
+def _retry_delay(data, attempt):
+    fallback = 2**attempt
+    parameters = data.get("parameters")
+    retry = parameters.get("retry_after", fallback) if isinstance(parameters, dict) else fallback
+    try:
+        delay = float(retry)
+    except (TypeError, ValueError, OverflowError):
+        return fallback
+    return max(0, min(60, delay)) if isfinite(delay) else fallback
+
+
 def send_message(message, *, url=None):
     if not configured():
         return False
@@ -75,6 +87,7 @@ def send_message(message, *, url=None):
         if status not in {429, 500, 502, 503, 504} or attempt == 2:
             LOG.error("Telegram delivery failed (status %s)", status)
             return False
-        retry = (data.get("parameters") or {}).get("retry_after", 2**attempt)
-        time.sleep(max(0, min(60, float(retry))))
+        delay = _retry_delay(data, attempt)
+        LOG.info("telegram_retry status=%s failed_attempt=%d delay_seconds=%s", status, attempt + 1, delay)
+        time.sleep(delay)
     return False

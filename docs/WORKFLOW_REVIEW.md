@@ -51,3 +51,9 @@ cycle as verification. The final outcome is recorded after implementation.
   New tests cover safe configuration/version output, shared source activation, healthy,
   missing, legacy, unrelated and corrupt SQLite, rejected writes and bounded SQL work.
   Local and CI smoke commands use a temporary missing-history path.
+- Telegram reliability: the new regression first reproduced an `AttributeError` on
+  malformed rate-limit metadata. Safe numeric/finite parsing now preserves bounded
+  backoff and delivery failure reporting. Tests cover missing/string/list/null/NaN/
+  infinity/oversized/negative/numeric-string delays, three-attempt exhaustion and
+  pending rows with no premature receipt. All 303 offline tests and full verification
+  pass on Python 3.12.8.

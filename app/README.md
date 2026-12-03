@@ -13,7 +13,7 @@ a discovery cycle. Configuration loading performs limited read-only dotenv/CSV r
 | `diagnostics.py` | Allow-listed local interpreter/dependency versions, source activation, credential presence, numeric budgets and read-only history health. Never fetches or delivers. |
 | `models.py` | Shared `Job` dataclass: provider identity, public listing text, date semantics, workplace, eligibility, and description quality. Its `text` property combines searchable job text. |
 | `storage.py` | SQLite connections, additive legacy migrations, job upserts, canonical delivery receipts, read-only listings/health counts, and pending-row selection. Health queries have progress/lock budgets and never migrate. It keeps existing legacy tables intact. |
-| `telegram.py` | Escaped match/review cards, a manual-application button, bounded Telegram retries, and API acceptance checks. This is the only production module issuing POST requests. |
+| `telegram.py` | Escaped match/review cards, a manual-application button, bounded Telegram retries with malformed/nonfinite delay fallback, safe retry progress and API acceptance checks. This is the only production module issuing POST requests. |
 | `text.py` | Shared Beautiful Soup HTML-to-text handling. Removes script/style contents and avoids custom HTML-stripping regexes; supports paragraph-preserving extraction. |
 | `urls.py` | Removes tracking/fragment differences without discarding identifying query values; recognizes known ATS posting/application URL aliases. |
 | [`matching/`](matching/README.md) | Evidence-based eligibility, experience, freshness, quality, and scoring. |
