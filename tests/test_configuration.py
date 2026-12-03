@@ -40,3 +40,10 @@ def test_new_public_settings_have_examples_and_configuration_docs():
 def test_declared_providers_have_callable_entry_points():
     for name, _required in PROVIDERS:
         assert callable(getattr(import_module(f"app.sources.{name}"), "fetch_jobs", None)), name
+
+
+def test_job_discovery_schedule_runs_twice_daily_in_cairo():
+    workflow = Path(".github/workflows/job-hunter.yml").read_text()
+    assert 'cron: "0 6,18 * * *"' in workflow
+    assert "timezone: Africa/Cairo" in workflow
+    assert "vars.JOBHUNTER_SCHEDULE_ENABLED == 'true'" in workflow
