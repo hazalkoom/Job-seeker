@@ -24,9 +24,17 @@ def dev_workspace(tmp_path):
     return tmp_path
 
 
+def _git_environment():
+    return {
+        **{name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+    }
+
+
 def _run_dev(workspace, *args, fail="__never__"):
     environment = {
-        **os.environ,
+        **_git_environment(),
         "PYTHON": str(workspace / "python-fake"),
         "ACTIONLINT": str(workspace / "actionlint-fake"),
         "DEV_CALLS": str(workspace / "calls.txt"),
@@ -45,7 +53,12 @@ def _run_dev(workspace, *args, fail="__never__"):
 
 def _git(workspace, *args):
     return subprocess.run(
-        ["git", "-C", str(workspace), *args], check=True, text=True, capture_output=True, timeout=15
+        ["git", "-C", str(workspace), *args],
+        env=_git_environment(),
+        check=True,
+        text=True,
+        capture_output=True,
+        timeout=15,
     ).stdout
 
 
@@ -132,3 +145,24 @@ def test_changes_includes_committed_staged_unstaged_and_untracked_names(dev_repo
 
 def test_unknown_change_base_is_reported_as_a_failure(dev_repository):
     assert _run_dev(dev_repository, "changes", "does-not-exist").returncode != 0
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"GIT_DIR": "/dev/null"},
+        {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.bare", "GIT_CONFIG_VALUE_0": "true"},
+    ],
+)
+def test_temporary_git_commands_ignore_inherited_repository_and_configuration_controls(
+    dev_repository, monkeypatch, override
+):
+    config = dev_repository / "untrusted.gitconfig"
+    config.write_text("[core]\n    bare = true\n")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    for name, value in override.items():
+        monkeypatch.setenv(name, value)
+    assert _git(dev_repository, "rev-parse", "--show-toplevel").strip() == str(dev_repository)
+    result = _run_dev(dev_repository, "context", "example.py")
+    assert result.returncode == 0, result.stderr
+    assert "example.py:1:def example():" in result.stdout

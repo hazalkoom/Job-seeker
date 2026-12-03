@@ -57,3 +57,12 @@ cycle as verification. The final outcome is recorded after implementation.
   infinity/oversized/negative/numeric-string delays, three-attempt exhaustion and
   pending rows with no premature receipt. All 303 offline tests and full verification
   pass on Python 3.12.8.
+
+## Final review follow-up
+
+A clean exported checkout passed all 303 tests and preserved the executable helper;
+full verification also passed on Python 3.15.2. Review then reproduced a test-fixture
+failure with inherited `GIT_DIR=/dev/null`. Synthetic Git subprocesses now discard
+inherited Git controls and ignore system/global configuration. Regression cases cover
+redirected Git directories and injected bare-repository configuration, without changing
+the user's real Git configuration or the development helper's normal Git behavior.

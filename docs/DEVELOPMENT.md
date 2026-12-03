@@ -97,6 +97,11 @@ No new test dependency is needed. Tests guard default HTTPX transports and commo
 in-process DNS/TCP entry points; use explicit fake responses or `httpx.MockTransport`
 when exercising a real HTTP client. Do not enable live network to fix a unit test.
 
+Development-tool tests use temporary Git repositories, discard inherited `GIT_*`
+controls and disable user/system Git configuration in their subprocesses. A user's
+Git directory, hooks, signing or custom configuration must not redirect synthetic
+fixtures or make them depend on the developer's machine.
+
 ## Debugging without exposing requests
 
 Source failures use safe source names, exception classes and optional HTTP status;
