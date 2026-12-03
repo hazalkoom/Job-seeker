@@ -11,7 +11,7 @@
 | BambooHR | Careers listings | Configured companies |
 | Breezy | Public positions feed | Configured companies |
 | RemoteOK | JSON feed | Remote roles |
-| Remotive | Bounded keyword searches | Remote development roles |
+| Remotive | One public catalogue request per cycle | Remote development roles |
 | Himalayas | Egypt-filtered searches | Remote roles with structured restrictions |
 | Jobicy | Cursor-paged feed | Remote roles |
 | Arbeitnow | Paged job-board feed | International roles |
@@ -53,3 +53,8 @@ or query while still returning useful results, with a warning on stderr.
 
 Never infer worldwide eligibility merely because a company has global customers or
 a provider calls a role remote. Do not infer a current posting date from scrape time.
+
+Remotive recommends at most four API requests/day and requires source credit plus a
+link to its listing. The adapter uses one catalogue GET per cycle; the four scheduled
+cycles fit that guidance. Retries and extra manual/dry runs count too. Avoid extra
+Remotive-enabled runs; set `ENABLE_REMOTIVE=false` when repeating diagnostics.

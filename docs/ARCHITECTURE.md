@@ -9,8 +9,8 @@ Public GET requests -> normalized Job -> canonical deduplication -> qualificatio
 
 `app/discovery.py` coordinates the flow. Source adapters return `Job` objects and do
 not write to SQLite or Telegram. Each source runs independently in a bounded thread
-pool; Remotive and Himalayas additionally bound their internal searches to three
-workers. A source error is reported by connector and exception type without printing
+pool; Himalayas additionally bounds its internal searches to three
+workers. Remotive uses one catalogue request per cycle. A source error is reported by connector and exception type without printing
 credentials or request URLs.
 
 The shared source transport only issues GET requests. It retries selected temporary

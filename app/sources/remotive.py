@@ -1,26 +1,8 @@
-"""Targeted public Remotive searches with bounded concurrency."""
+"""One public Remotive catalogue request per cycle, preserving listing evidence."""
 
-import logging
-from concurrent.futures import ThreadPoolExecutor, as_completed
-import httpx
-from app.sources.common import get_json, map_jobs, normalize_job, records, unique_jobs
+from app.sources.common import get_json, map_jobs, normalize_job
 
 URL = "https://remotive.com/api/remote-jobs"
-SEARCHES = (
-    "node.js",
-    "django",
-    "fastapi",
-    "angular",
-    "react",
-    "backend developer",
-    "full stack developer",
-    "junior developer",
-    "python developer",
-    "internship",
-    "graduate",
-    "QA automation",
-)
-LOG = logging.getLogger(__name__)
 
 
 def _parse(item):
@@ -40,19 +22,8 @@ def _parse(item):
     )
 
 
-def _search(term):
-    return map_jobs(records(get_json(URL, params={"search": term}), "jobs"), _parse)
-
-
 def fetch_jobs():
-    jobs, successes = [], 0
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        for future in as_completed([pool.submit(_search, term) for term in SEARCHES]):
-            try:
-                jobs.extend(future.result())
-                successes += 1
-            except (httpx.HTTPError, ValueError):
-                LOG.warning("A Remotive search failed")
-    if not successes:
-        raise RuntimeError("All Remotive searches failed")
-    return unique_jobs(jobs)
+    data = get_json(URL)
+    if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
+        raise ValueError("Remotive response must contain a jobs list")
+    return map_jobs([item for item in data["jobs"] if isinstance(item, dict)], _parse)

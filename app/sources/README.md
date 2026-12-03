@@ -38,7 +38,7 @@ See [configuration](../../docs/CONFIGURATION.md) for the exact board variables.
 | File | What it searches and preserves |
 |---|---|
 | `remoteok.py` | Public RemoteOK JSON feed; skips feed metadata records. |
-| `remotive.py` | Targeted Remotive keyword searches with at most three internal workers and deduplication across queries. |
+| `remotive.py` | One public Remotive catalogue GET per cycle; retains full description, publication date, source URL and candidate restrictions. |
 | `himalayas.py` | Egypt-filtered, bounded keyword searches. Stops repeated pages and retains structured country/timezone restrictions with presence markers. Uses at most three internal workers. |
 | `jobicy.py` | Cursor-paged Jobicy feed, retaining full-description versus excerpt quality. |
 | `arbeitnow.py` | Page-limited Arbeitnow listings. A remote flag alone does not establish Egypt eligibility. |

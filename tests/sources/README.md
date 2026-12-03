@@ -6,6 +6,7 @@
 | `test_google_jobs.py` | Query rotation/budgets, ISO publication-date handling, and preference for employer links. |
 | `test_himalayas.py` | Published versus updated/missing dates, bounded pagination, repeated-page termination, and Egypt filtering. |
 | `test_international.py` | European Tech Opportunities and Nomado24 field mapping, uncertain geography, provider pagination, query/category failures, source registration, and attribution. |
+| `test_remotive.py` | Single-request polling budget, field fidelity, malformed-feed failures and valid empty catalogues. |
 | `test_rss.py` | RSS/Atom date/link semantics, independent feed failures, redacted diagnostics, worldwide versus remote-only evidence, and avoidance of feed-label employer guesses. |
 | `test_transport.py` | GET-only shared transport and retries for selected temporary HTTP statuses. |
 | `README.md` | This adapter-test inventory. |
