@@ -4,7 +4,7 @@
 |---|---|
 | `README.md` | This evidence index and reproduction cautions. |
 | [SOURCE_RESEARCH_2026-12-03.md](SOURCE_RESEARCH_2026-12-03.md) | Provider decisions, access conditions, data semantics, and selection rationale. |
-| [endpoint-audit.csv](endpoint-audit.csv) | Dated observed HTTP results for every probe, including unsuccessful guesses. |
+| [endpoint-audit.csv](endpoint-audit.csv) | 132 observed HTTP results: 129 source/access probes and three final help-link checks, including unsuccessful guesses. |
 
 Research used bounded public GETs with four workers, 12–15 second request timeouts,
 and 4–5 MB research response guards. It did not run the app, contact Telegram, log in,

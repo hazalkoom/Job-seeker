@@ -4,7 +4,7 @@
 
 - Added guides for every project-owned folder, a root file map, six architecture
   decision records, binding code standards, and an ordered implementation plan.
-- Recorded 129 dated public endpoint observations and rejected inaccessible/unsuitable
+- Recorded 132 dated public endpoint/link observations and rejected inaccessible/unsuitable
   leads instead of adding speculative sources.
 - Added 4dayweek, Working Nomads, Teamtailor and Pinpoint connectors; twelve verified
   Egyptian employer boards; Python.org and Real Work From Anywhere RSS defaults.

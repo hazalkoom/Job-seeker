@@ -128,3 +128,6 @@ checked_on,candidate,requested_url,http_status,result,records,response_truncated
 2026-12-03,workable-alnafitha,https://apply.workable.com/api/v1/widget/accounts/alnafitha,,HTTPError,,False
 2026-12-03,workable-dsquares,https://apply.workable.com/api/v1/widget/accounts/dsquares,200,received,0,False
 2026-12-03,workable-dailymealz,https://apply.workable.com/api/v1/widget/accounts/dailymealz,,HTTPError,,False
+2026-12-03,pinpoint-guide-link,https://help.pinpoint.support/en/articles/4604122-how-to-use-the-json-feed-to-integrate-with-your-website,404,HTTPError,,False
+2026-12-03,teamtailor-guide-link,https://support.teamtailor.com/en/articles/1248019-rss-feeds-for-published-jobs,404,HTTPError,,False
+2026-12-03,personio-guide-link,https://support.personio.de/hc/en-us/articles/360000936977-Integrate-jobs-from-Personio-into-your-company-website-via-XML,404,HTTPError,,False

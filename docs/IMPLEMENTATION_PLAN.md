@@ -73,7 +73,12 @@ Implementation and local verification complete on 2026-12-03. Scope delivered:
   public responses normalized 309 jobs across the new providers/tenants without
   database writes, live searches or Telegram delivery.
 
-Publication and Python 3.11/3.12 remote CI are the final step. Their observed result
-will be recorded after the branch/PR exists. No production run or merge is authorized
-by this plan. Missing dates, uncertain candidate countries, at-least-once delivery
+Published as branch `discovery-source-expansion`, PR #3 against `main`. The reviewed
+code/documentation head `d42ac5c47272b6c838cc50936f5858f2459158e9` passed all four
+remote checks: Python 3.11, Python 3.12, Workflow lint and SonarCloud Code Analysis.
+The final documentation-only commit records this result and replaces three stale
+provider-help links, bringing the audit to 132 observations. GitHub checks on the PR
+remain the authoritative status for the latest head. The work is split into 31 small
+commits, beginning with the documentation-only milestone. PR #3 remains open for
+review; this work did not merge or dispatch production discovery. Missing dates, uncertain candidate countries, at-least-once delivery
 and historical registry limitations remain explicit in the relevant guides.
