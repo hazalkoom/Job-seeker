@@ -49,3 +49,15 @@ def test_transport_only_posts_to_telegram(monkeypatch):
     monkeypatch.setattr(telegram.httpx, "post", lambda url, **kwargs: calls.append((url, kwargs)) or Response())
     assert telegram.send_message("Card", url="https://example.org/jobs/1")
     assert len(calls) == 1 and calls[0][0].startswith("https://api.telegram.org/bot")
+
+
+def test_public_provider_credits_are_linked(job_factory):
+    from app.telegram import format_message
+
+    for source, label in (
+        ("fourdayweek", "4dayweek.io"),
+        ("workingnomads", "Working Nomads"),
+        ("remotive", "Remotive"),
+    ):
+        message = format_message(job_factory(source=source), "review", 75, [], [])
+        assert f">{label}</a>" in message

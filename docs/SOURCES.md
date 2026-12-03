@@ -10,6 +10,7 @@
 | Recruitee | Offers API | Configured companies |
 | BambooHR | Careers listings | Configured companies |
 | Breezy | Public positions feed | Configured companies |
+| Working Nomads | Officially linked public JSON subset | Remote roles with listing-level location evidence |
 | 4dayweek | Documented paged v2 API | Egypt and general remote jobs; structured country evidence |
 | RemoteOK | JSON feed | Remote roles |
 | Remotive | One public catalogue request per cycle | Remote development roles |

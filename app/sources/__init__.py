@@ -12,6 +12,7 @@ PROVIDERS = (
     ("recruitee", "recruitee_companies"),
     ("bamboohr", "bamboohr_companies"),
     ("breezy", "breezy_companies"),
+    ("workingnomads", None),
     ("fourdayweek", None),
     ("remoteok", None),
     ("remotive", None),

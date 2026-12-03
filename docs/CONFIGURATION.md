@@ -73,3 +73,7 @@ Egypt targeting; worldwide queries do not inherit that restriction.
 queries, each capped by `SOURCE_MAX_PAGES` (100 records/page), with repeated-page
 termination and cross-query deduplication. Company-wide worldwide flags are not
 job-country evidence. Publication can be delayed by the provider up to 48 hours.
+
+`ENABLE_WORKINGNOMADS` defaults to true and makes one public-subset GET per cycle.
+It needs no key and does not access premium jobs. Its remote label alone never
+proves worldwide eligibility; provider candidate-location text is retained.
