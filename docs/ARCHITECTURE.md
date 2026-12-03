@@ -15,7 +15,8 @@ credentials or request URLs.
 
 The shared source transport only issues GET requests. It retries selected temporary
 HTTP errors up to two times. Career crawling obeys robots.txt, visits only the
-configured host, and bounds depth, pages, response size, and request frequency.
+configured host, and bounds depth, pages, and request frequency. Its two-megabyte
+parsing guard runs after receiving the response; it is not a streaming download cap.
 JavaScript rendering, account login, and CAPTCHA handling are outside this service.
 
 Matching lives in `app/matching/`: declarative preferences, date checks, experience

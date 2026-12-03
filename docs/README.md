@@ -1,0 +1,15 @@
+# Documentation guide
+
+| File or folder | Audience and contents |
+|---|---|
+| `README.md` | This documentation index. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Runtime flow, module boundaries, evidence handling, and delivery semantics. |
+| [CONFIGURATION.md](CONFIGURATION.md) | Environment settings, matching filters, source toggles, and search budgets. |
+| [SOURCES.md](SOURCES.md) | Connector coverage, public interfaces, extension contract, and limitations. |
+| [OPERATIONS.md](OPERATIONS.md) | Local/GitHub scheduling, Telegram secrets, state retention, recovery, and upgrades. |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | Installation, offline checks, function limits, and dependency refresh. |
+| [decisions/](decisions/README.md) | Architectural rationale, alternatives, and consequences. |
+
+For the complete file map see [the repository guide](../REPOSITORY_GUIDE.md).
+Folder READMEs describe implementation ownership; these guides describe behavior.
+Update both when changing a public contract.

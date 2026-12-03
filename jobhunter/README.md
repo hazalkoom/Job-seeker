@@ -18,9 +18,9 @@ python -m jobhunter run
 python -m jobhunter jobs --status match --limit 20
 ```
 
-Only the last two search commands perform a search; `sources` lists configured
-connectors, and `jobs` reads history. More precisely, `run` searches, while its
-`--dry-run` variant previews a real public search without persistence or Telegram.
-SerpAPI credits can be consumed by either search mode if enabled.
+`run` and `run --dry-run` perform searches. `sources` lists configured connectors,
+and `jobs` reads history. Dry runs perform real public GET requests without
+persistence or Telegram. SerpAPI credits can be consumed by either search mode
+if enabled.
 
 See [the CLI implementation](../app/cli.py) and [operations](../docs/OPERATIONS.md).

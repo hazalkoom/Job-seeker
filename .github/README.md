@@ -21,3 +21,11 @@ state artifacts are not used. Expired or deleted history can cause repeat alerts
 
 See [operations](../docs/OPERATIONS.md) for secrets, scheduling, and recovery behavior,
 and [development](../docs/DEVELOPMENT.md) for local verification commands.
+
+## Folder inventory
+
+- `README.md`: this automation overview.
+- [workflows/](workflows/README.md): every workflow and its execution boundaries.
+- [scripts/](scripts/README.md): workflow helper files and their validation contract.
+
+See the [repository guide](../REPOSITORY_GUIDE.md) for application ownership.

@@ -86,6 +86,9 @@ docs/                Configuration, sources, architecture, and operations
 
 ## Documentation and development
 
+- [Complete repository and file guide](REPOSITORY_GUIDE.md)
+- [Documentation index](docs/README.md)
+- [Architecture decisions and rationale](docs/decisions/README.md)
 - [Configuration](docs/CONFIGURATION.md)
 - [Source coverage and extension](docs/SOURCES.md)
 - [Architecture](docs/ARCHITECTURE.md)
