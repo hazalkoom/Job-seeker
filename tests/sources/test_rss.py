@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+import pytest
 from app.sources import rss_feeds
 
 RSS = """<?xml version="1.0"?><rss version="2.0"><channel><item>
@@ -112,3 +113,16 @@ def test_python_feed_does_not_imply_remote_work(monkeypatch):
     monkeypatch.setattr(rss_feeds, "get_text", lambda _url: RSS.format(description="Python development in Germany."))
     job = rss_feeds.fetch_jobs()[0]
     assert not job.remote and job.location == "Germany" and job.description_quality == "summary"
+
+
+@pytest.mark.parametrize("region", ["Europe", "North America", "Japan - Remote"])
+def test_explicit_regions_cannot_be_overridden_by_worldwide_prose(monkeypatch, job_factory, region):
+    from app.matching import classify
+
+    _feeds(monkeypatch, (("Remote feed", "https://example.org/feed"),))
+    xml = RSS.format(description="Junior Python developer. Work from anywhere. 0-1 years of experience.")
+    xml = xml.replace("</item>", f"<region>{region}</region></item>")
+    monkeypatch.setattr(rss_feeds, "get_text", lambda _url: xml)
+    job = rss_feeds.fetch_jobs()[0]
+    job.posted_at = job_factory().posted_at
+    assert classify(job)[0] == "reject"

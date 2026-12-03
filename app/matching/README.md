@@ -37,3 +37,7 @@ adapters must preserve evidence instead of embedding their own matching policies
 allow-list. Egypt/EG permits; a nonempty concrete list excluding Egypt blocks. Empty,
 malformed or unsupported versions stay unknown. Ordinary timezone overlap and GCC
 labels never establish permission to hire from Egypt.
+
+Plain-text source country/region restrictions use the complete recognized country
+and region catalogue before worldwide prose is considered. Europe, North America
+and Japan-only listings therefore cannot become matches from generic remote text.

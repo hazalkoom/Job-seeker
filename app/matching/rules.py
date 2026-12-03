@@ -442,9 +442,7 @@ _CANDIDATE_LOCATION_RESTRICTIONS = [
     ),
 ]
 
-RESTRICTED_COUNTRY_TERMS = [
-    r"\b(united states|u\.?s\.?a?\.?|canada|united kingdom|uk|ireland|germany|france|spain|italy|netherlands|poland|india|australia|new zealand|singapore|philippines|brazil|mexico)\b",
-]
+RESTRICTED_COUNTRY_TERMS = [rf"\b{_COUNTRY_OR_REGION}\b"]
 
 US_WORK_RESTRICTIONS = [
     (

@@ -54,3 +54,12 @@ def test_bad_public_subset_shape_is_visible(monkeypatch, data):
 def test_valid_empty_free_subset(monkeypatch):
     monkeypatch.setattr(workingnomads, "get_json", lambda _url: [])
     assert workingnomads.fetch_jobs() == []
+
+
+@pytest.mark.parametrize("location", ["Europe", "EU", "North America", "Japan - Remote", "Portugal, Serbia"])
+def test_explicit_regions_and_countries_override_worldwide_text(job_factory, location):
+    job = workingnomads._parse(
+        {**ITEM, "location": location, "description": ITEM["description"] + " Work from anywhere in the world."}
+    )
+    job.posted_at = job_factory().posted_at
+    assert classify(job)[0] == "reject"
