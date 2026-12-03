@@ -11,6 +11,7 @@ send Telegram messages. SonarCloud is an external repository check, not another
 workflow file in this folder. Stable required-check names are part of the merge contract.
 CI shares shell/Python and workflow lint commands with the root `dev.sh` helper;
 test collection, full-suite execution and evidence upload remain explicit steps.
+CLI smoke checks include `doctor` against a temporary missing-history path.
 
 Only unexpired discovery-state artifacts from this repository's main-branch discovery
 workflow are restored, including the current run on reruns. Old application snapshots

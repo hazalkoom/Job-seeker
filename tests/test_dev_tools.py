@@ -84,6 +84,7 @@ def test_verification_uses_only_harmless_cli_smoke_commands_and_checks_workflows
     assert _run_dev(dev_workspace, "verify").returncode == 0
     calls = (dev_workspace / "calls.txt").read_text()
     assert "<jobhunter><--help>" in calls and "<jobhunter><sources>" in calls
+    assert "<jobhunter><doctor>" in calls
     assert "<jobhunter><run>" not in calls and "<-m><pip><check>" in calls
     assert calls.splitlines()[-1].startswith("<-ignore>")
 

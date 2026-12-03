@@ -76,13 +76,16 @@ workflows() {
         -ignore 'element of "schedule" section must be mapping and must contain one key "cron"'
 }
 
-verify() {
+verify() (
     check
     "$python_bin" -m pip check
     "$python_bin" -m jobhunter --help
     "$python_bin" -m jobhunter sources
+    smoke_dir=$(mktemp -d)
+    trap 'rmdir -- "$smoke_dir"' EXIT
+    DATABASE_PATH="$smoke_dir/missing.sqlite3" "$python_bin" -m jobhunter doctor
     workflows
-}
+)
 
 task="${1:-help}"
 if [[ $# -gt 0 ]]; then shift; fi

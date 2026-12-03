@@ -84,6 +84,7 @@ jobs:
         run: |
           python -m jobhunter --help
           python -m jobhunter sources
+          DATABASE_PATH="$RUNNER_TEMP/missing-history.sqlite3" python -m jobhunter doctor
       - name: Preserve test results
         if: always()
         uses: actions/upload-artifact@v4

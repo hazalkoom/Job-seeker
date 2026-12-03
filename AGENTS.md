@@ -37,3 +37,5 @@ already authorized by the user. No parallel agents are required by these rules.
 - Create a dedicated branch before editing; keep coherent conventional commits.
   Push only after testing and review when authorized. Never infer permission to merge.
 - `run` and `run --dry-run` both contact live providers. Neither is an offline check.
+- `python -m jobhunter doctor` inspects local configuration presence and history
+  without network or migrations. It omits secret values, URLs and job content.

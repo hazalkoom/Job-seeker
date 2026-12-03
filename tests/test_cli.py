@@ -109,3 +109,13 @@ def test_standalone_cli_correlates_json_and_stderr_without_enabling_http_logs():
     assert f"run_id={report['run_id']}" in result.stderr
     assert "run_started" in result.stderr and "run_complete" in result.stderr
     assert "http-secret-marker" not in result.stderr
+
+
+@pytest.mark.parametrize(
+    "state,code", [("ready", 0), ("missing", 0), ("needs_migration", 0), ("incompatible", 2), ("error", 2)]
+)
+def test_doctor_reports_local_health_with_actionable_exit_codes(monkeypatch, capsys, state, code):
+    monkeypatch.setattr(cli, "collect_diagnostics", lambda: {"database": {"state": state}})
+    monkeypatch.setattr(cli, "run_once", lambda **_kwargs: pytest.fail("Unexpected search"))
+    assert cli.main(["doctor"]) == code
+    assert json.loads(capsys.readouterr().out) == {"database": {"state": state}}

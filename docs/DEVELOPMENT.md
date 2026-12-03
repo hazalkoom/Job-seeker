@@ -33,7 +33,8 @@ These summaries guide investigation; inspect full relevant code/diffs before edi
 `check` always checks Bash syntax and Python lint/format. With no arguments it runs
 the complete suite once. With pytest arguments it first runs architecture/documentation
 guards, then passes those arguments unchanged to pytest. `verify` adds `pip check`,
-CLI help/source-list smoke commands and actionlint. It fails at the first failed check;
+CLI help/source-list/doctor smoke commands and actionlint. The doctor smoke uses a
+temporary missing-history path. It fails at the first failed check;
 it never substitutes a partial suite when a tool is missing. To use executables outside
 PATH: `PYTHON=/path/to/python ACTIONLINT=/path/to/actionlint ./dev.sh verify`.
 
@@ -104,3 +105,6 @@ never add raw exception strings, request URLs, response bodies or settings dumps
 CLI JSON and stderr logs share a run ID; see [operations](OPERATIONS.md) for live-search
 diagnostics. Unit tests can capture these events with pytest's `caplog` and replace
 `monotonic` with a deterministic clock, without contacting a provider or sleeping.
+`python -m jobhunter doctor` provides safe local readiness and read-only history
+diagnostics. Its network-free checks use temporary SQLite in tests, including a
+deterministically exhausted SQL progress budget and proof that writes are rejected.

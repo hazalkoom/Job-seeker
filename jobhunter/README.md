@@ -13,13 +13,15 @@ CLI's `run` command. It is not a second runner implementation.
 ```bash
 python -m jobhunter --help
 python -m jobhunter sources
+python -m jobhunter doctor
 python -m jobhunter run --dry-run
 python -m jobhunter run
 python -m jobhunter jobs --status match --limit 20
 ```
 
 `run` and `run --dry-run` perform searches. `sources` lists configured connectors,
-and `jobs` reads history. Dry runs perform real public GET requests without
+`doctor` inspects local readiness/history without requests or migrations, and `jobs`
+reads history. Dry runs perform real public GET requests without
 persistence or Telegram. SerpAPI credits can be consumed by either search mode
 if enabled.
 

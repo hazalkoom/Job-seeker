@@ -45,9 +45,16 @@ Receipts are recorded after confirmed API acceptance. Ambiguous network/process
 failures can produce duplicate alerts; delivery is not transactional across Telegram
 and SQLite.
 
-The CLI supports `run`, `sources`, and `jobs`. A dry run executes GET-only source
+The CLI supports `run`, `sources`, `jobs` and `doctor`. A dry run executes GET-only source
 searches and returns a preview without persistence or Telegram calls. Python imports
 never start a run. No browser or candidate identity data is required.
+
+`doctor` collects allow-listed configuration presence/budgets and installed package
+versions. It shares source activation decisions with the runtime registry without
+importing adapters. Storage owns its read-only SQLite quick/schema/count checks,
+with a two-second SQL progress budget and one-second lock wait. Missing history is
+reported without creating a database or directory; legacy history is identified
+without migration. Counts contain no listing text, URLs or arbitrary status strings.
 
 Every Python function, including test helpers, is at most 20 physical lines. Source implementations use
 small parsers, page readers, and a shared registry instead of a large application

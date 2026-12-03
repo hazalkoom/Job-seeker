@@ -47,3 +47,7 @@ cycle as verification. The final outcome is recorded after implementation.
   guards pass on Python 3.12. Safe HTTP status reporting, worker timing, command-error
   redaction and a standalone correlated stdout/stderr run are covered. HTTP library
   INFO logs remain disabled when application verbose mode is enabled.
+- Read-only doctor: 290 offline tests and complete verification pass on Python 3.12.8.
+  New tests cover safe configuration/version output, shared source activation, healthy,
+  missing, legacy, unrelated and corrupt SQLite, rejected writes and bounded SQL work.
+  Local and CI smoke commands use a temporary missing-history path.

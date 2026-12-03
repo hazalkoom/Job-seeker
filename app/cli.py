@@ -7,6 +7,7 @@ import sqlite3
 from time import monotonic
 from uuid import uuid4
 from app.discovery import run_once
+from app.diagnostics import collect_diagnostics
 from app.sources import enabled_sources
 from app.storage import list_jobs
 
@@ -24,6 +25,7 @@ def build_parser():
         "--dry-run", action="store_true", help="Preview results without database writes or Telegram messages"
     )
     commands.add_parser("sources", help="List enabled discovery connectors")
+    commands.add_parser("doctor", help="Inspect local readiness and history without network or writes")
     jobs = commands.add_parser("jobs", help="Read local discovery history")
     jobs.add_argument("--status", choices=("match", "review", "reject"))
     jobs.add_argument("--limit", type=int, default=20, choices=range(1, 501), metavar="1..500")
@@ -60,17 +62,26 @@ def _command_error(exc):
     LOG.error("command_failed error=%s; %s See docs/OPERATIONS.md.", type(exc).__name__, hint)
 
 
+def _inspect(args):
+    if args.command == "doctor":
+        payload = collect_diagnostics()
+        code = 2 if payload["database"]["state"] in {"error", "incompatible"} else 0
+    else:
+        payload = (
+            [name for name, _ in enabled_sources()] if args.command == "sources" else list_jobs(args.status, args.limit)
+        )
+        code = 0
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
+    return code
+
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
     args.run_id = _configure_logging(args.verbose)
     try:
         if args.command == "run":
             return _run(args)
-        payload = (
-            [name for name, _ in enabled_sources()] if args.command == "sources" else list_jobs(args.status, args.limit)
-        )
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
-        return 0
+        return _inspect(args)
     except (ValueError, OSError, sqlite3.Error) as exc:
         _command_error(exc)
         return 2

@@ -26,6 +26,43 @@ JSON stays on stdout and progress/errors go to stderr, so redirecting stdout kee
 a parseable report. Do not share local environment files or enable HTTP wire logging
 to diagnose a credential-bearing integration.
 
+## Offline local diagnostics
+
+```bash
+python -m jobhunter doctor
+```
+
+`doctor` makes no network requests, sends no messages and never initializes, migrates
+or repairs history. It reports installed Python/runtime package versions, numeric
+worker/page/timeout/alert budgets, and whether each Telegram setting is present.
+Sources are `ready` (enabled with required local configuration), `disabled`, or
+`unconfigured` (missing its named prerequisite). These states do not certify endpoint
+availability, valid credentials or jobs eligible for Egypt. No tokens, chat IDs, API
+keys, board values, request URLs, database path or listing content are returned.
+Missing installed-distribution metadata is reported as an `unknown` version without
+preventing the remaining local checks.
+
+| Database state | Meaning |
+|---|---|
+| `ready` | Quick/schema checks passed; aggregate history and receipt counts are available. |
+| `missing` | No history file; no file or parent directory was created. |
+| `needs_migration` | Recognizable legacy jobs schema; normal additive migration has not been applied by this command. |
+| `incompatible` | Missing/unrecognized jobs or receipt schema; do not reset the ledger to hide this. |
+| `error` | Integrity, access, lock or SQL-budget check failed; only a safe error class/code is returned. |
+
+`pending_rows` is the raw count of unnotified match/review rows, before eligibility,
+receipt/alias deduplication and the alert limit. It is not the next delivery count.
+Unrecognized historical statuses are grouped as `other` rather than printed.
+Exit code 2 flags incompatible/error history; 0 means inspection completed, including
+missing history or credentials. Back up existing history before a repair/migration.
+SQLite work has a two-second progress budget plus a one-second lock wait per query;
+an `OperationalError` can indicate a busy file or exhausted budget, not only corruption.
+
+The command uses normal configuration loading. To isolate repository defaults from
+local dotenv while debugging, use `JOBHUNTER_ENV_FILE=/dev/null`. Settings are still
+parsed at import time, so invalid numeric environment values can prevent CLI startup;
+inspect the named setting against [configuration](CONFIGURATION.md) in that case.
+
 The database remains at the existing root path unless `DATABASE_PATH` is set. Keep
 it between runs to preserve notification receipts. Back up the database before moving
 it. Existing legacy tables stay intact but are not used by this service. There is no

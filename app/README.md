@@ -7,11 +7,12 @@ a discovery cycle. Configuration loading performs limited read-only dotenv/CSV r
 | File or folder | Responsibility |
 |---|---|
 | `__init__.py` | Package identity; no run loop or framework initialization. |
-| `cli.py` | Builds `run`, `sources`, and `jobs`; dispatches commands, correlates run reports/logs, sanitizes command errors and exposes exit codes. `--verbose` enables application progress. A normal run requires Telegram configuration; `--dry-run` does not. |
+| `cli.py` | Builds `run`, `sources`, `jobs` and `doctor`; dispatches commands, correlates run reports/logs, sanitizes command errors and exposes exit codes. `--verbose` enables application progress. A normal run requires Telegram configuration; `--dry-run` does not. |
 | `config.py` | Frozen `Settings`, environment parsing and bounds, dotenv selection, board registry loading, and defaults. Process environment wins over dotenv. |
 | `discovery.py` | Coordinates concurrent sources, safe per-source status/timing diagnostics, canonical/ATS deduplication, classification, persistence, pending eligibility, and bounded delivery. Stale/ineligible/duplicate rows are removed before filling the pending batch. |
+| `diagnostics.py` | Allow-listed local interpreter/dependency versions, source activation, credential presence, numeric budgets and read-only history health. Never fetches or delivers. |
 | `models.py` | Shared `Job` dataclass: provider identity, public listing text, date semantics, workplace, eligibility, and description quality. Its `text` property combines searchable job text. |
-| `storage.py` | SQLite connections, additive legacy migrations, job upserts, canonical delivery receipts, read-only listings, and pending-row selection. It keeps existing legacy tables intact. |
+| `storage.py` | SQLite connections, additive legacy migrations, job upserts, canonical delivery receipts, read-only listings/health counts, and pending-row selection. Health queries have progress/lock budgets and never migrate. It keeps existing legacy tables intact. |
 | `telegram.py` | Escaped match/review cards, a manual-application button, bounded Telegram retries, and API acceptance checks. This is the only production module issuing POST requests. |
 | `text.py` | Shared Beautiful Soup HTML-to-text handling. Removes script/style contents and avoids custom HTML-stripping regexes; supports paragraph-preserving extraction. |
 | `urls.py` | Removes tracking/fragment differences without discarding identifying query values; recognizes known ATS posting/application URL aliases. |

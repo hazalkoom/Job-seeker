@@ -30,9 +30,23 @@ PROVIDERS = (
 )
 
 
+def _source_state(name, required):
+    if not getattr(settings, f"enable_{name}", True):
+        return "disabled"
+    return "ready" if not required or getattr(settings, required) else "unconfigured"
+
+
+def source_states() -> list[dict[str, str | None]]:
+    """Describe activation without importing adapters or exposing setting values."""
+    return [
+        {"name": name, "state": _source_state(name, required), "prerequisite": required.upper() if required else None}
+        for name, required in PROVIDERS
+    ]
+
+
 def enabled_sources():
     return [
-        (name, import_module(f"app.sources.{name}").fetch_jobs)
-        for name, required in PROVIDERS
-        if getattr(settings, f"enable_{name}", True) and (not required or getattr(settings, required))
+        (source["name"], import_module(f"app.sources.{source['name']}").fetch_jobs)
+        for source in source_states()
+        if source["state"] == "ready"
     ]
