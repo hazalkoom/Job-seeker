@@ -33,6 +33,7 @@ Names are ownership boundaries, not separate services.
 | [tests/matching/](tests/matching/README.md) | Matching/eligibility regressions. |
 | [tests/sources/](tests/sources/README.md) | Source normalization, pagination, transport, and failure regressions. |
 | [docs/](docs/README.md) | User/operator/developer documentation and architecture decisions. |
+| [docs/research/](docs/research/README.md) | Dated public-source evidence and endpoint audit. |
 | [docs/decisions/](docs/decisions/README.md) | Current design rationale and trade-offs. |
 | [.github/](.github/README.md) | GitHub automation ownership and navigation. |
 | [.github/workflows/](.github/workflows/README.md) | CI and scheduled discovery definitions. |

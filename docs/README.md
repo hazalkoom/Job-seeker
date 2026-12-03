@@ -8,6 +8,7 @@
 | [SOURCES.md](SOURCES.md) | Connector coverage, public interfaces, extension contract, and limitations. |
 | [OPERATIONS.md](OPERATIONS.md) | Local/GitHub scheduling, Telegram secrets, state retention, recovery, and upgrades. |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Installation, offline checks, function limits, and dependency refresh. |
+| [research/](research/README.md) | Dated provider research, verified endpoints, and rejected leads. |
 | [decisions/](decisions/README.md) | Architectural rationale, alternatives, and consequences. |
 
 For the complete file map see [the repository guide](../REPOSITORY_GUIDE.md).
