@@ -29,7 +29,8 @@ requirements alone are not used to reject jobs.
 table. Migrations add missing job columns without deleting rows or legacy tables.
 Newly rejected listings are counted in reports without bloating the database; existing
 records can still be reclassified. Read-only listing commands do not initialize missing databases. Database connections
-are closed explicitly. Records awaiting delivery are requalified before being sent,
+are closed explicitly. Delivered aliases and expired/ineligible jobs are filtered before the pending-batch
+limit is applied. Records awaiting delivery are requalified before being sent,
 so an old pending listing is not blindly delivered later.
 
 `app/telegram.py` is the only service module that issues POST requests. Cards contain

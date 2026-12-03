@@ -4,6 +4,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from app.config import settings
 from app.matching import classify
+from app.matching.dates import posting_age
 from app.sources import enabled_sources
 from app import storage, telegram
 
@@ -53,9 +54,16 @@ def _alertable(status, value):
     )
 
 
+def _pending_eligible(row):
+    if not posting_age(row["posted_at"])[0]:
+        return False
+    status, value, _, _ = classify(storage.row_job(row))
+    return _alertable(status, value)
+
+
 def _deliver_pending():
     sent, seen, failures = 0, set(), 0
-    for row in storage.pending_jobs():
+    for row in storage.pending_jobs(limit=settings.max_alerts_per_run, eligible=_pending_eligible):
         job = storage.row_job(row)
         status, value, reasons, concerns = classify(job)
         key = storage.identity(job.url)

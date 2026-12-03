@@ -2,6 +2,8 @@
 
 ## 5.0.0
 
+- Filter stale jobs and delivered URL aliases before applying pending notification limits.
+
 - Refocused the app on public job discovery and Telegram links for manual applications.
 - Removed submission automation, candidate profiles/answer banks, all working-tree CVs,
   CV generation, browser dependencies, inbox access, referral tools, and the web API.

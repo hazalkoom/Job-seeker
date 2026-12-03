@@ -142,14 +142,27 @@ def mark_notified(row_id, url):
         database.execute("UPDATE jobs SET notified_at=? WHERE id=?", (now, row_id))
 
 
-def pending_jobs(limit=1000):
+def _pending_rows(database):
+    return database.execute(
+        "SELECT * FROM jobs WHERE status IN ('match','review') AND notified_at IS NULL ORDER BY score DESC,last_seen_at DESC"
+    )
+
+
+def pending_jobs(limit=1000, *, eligible=None):
+    if limit <= 0:
+        return []
+    candidates = []
     with connection(readonly=True) as database:
-        delivered = {row[0] for row in database.execute("SELECT identity FROM discovery_receipts")}
-        rows = database.execute(
-            "SELECT * FROM jobs WHERE status IN ('match','review') AND notified_at IS NULL ORDER BY score DESC,last_seen_at DESC LIMIT ?",
-            (limit,),
-        ).fetchall()
-    return [dict(row) for row in rows if identity(row["url"]) not in delivered]
+        seen = {row[0] for row in database.execute("SELECT identity FROM discovery_receipts")}
+        for row in _pending_rows(database):
+            key = identity(row["url"])
+            if key in seen or (eligible is not None and not eligible(row)):
+                continue
+            seen.add(key)
+            candidates.append(dict(row))
+            if len(candidates) >= limit:
+                break
+    return candidates
 
 
 def row_job(row):

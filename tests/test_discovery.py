@@ -116,3 +116,17 @@ def test_structured_country_exclusion_overrides_a_cairo_worksite(job_factory):
     )
     status, _, _, concerns = classify(job_factory(location="Cairo", remote=True, eligibility=eligibility))
     assert status == "reject" and any("exclude Egypt" in concern for concern in concerns)
+
+
+def test_stale_queue_rows_cannot_hide_fresh_jobs_at_the_batch_limit(database, monkeypatch, job_factory):
+    old = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    storage.upsert_job(job_factory(source_id="old", posted_at=old), "match", 100, [], [])
+    fresh = job_factory(source_id="fresh", url="https://example.org/jobs/fresh")
+    storage.upsert_job(fresh, "match", 80, [], [])
+    pending = storage.pending_jobs
+    monkeypatch.setattr(storage, "pending_jobs", lambda **kwargs: pending(**{**kwargs, "limit": 1}))
+    monkeypatch.setattr(discovery, "fetch_all", lambda: ([], {"fixture": 0}, []))
+    sent = []
+    _enable_delivery(monkeypatch, sent)
+    assert discovery.run_once()["telegram_messages_sent"] == 1
+    assert sent == [fresh.url]

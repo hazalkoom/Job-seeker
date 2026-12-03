@@ -50,3 +50,14 @@ def test_reading_missing_database_creates_nothing(tmp_path, monkeypatch):
 def test_new_rejections_do_not_bloat_discovery_history(database, job_factory):
     assert storage.upsert_job(job_factory(), "reject", 0, [], ["Unsuitable"])[1] is False
     assert storage.list_jobs() == []
+
+
+def test_delivered_aliases_do_not_consume_the_pending_limit(database, job_factory):
+    job = job_factory(url="https://boards.greenhouse.io/acme/jobs/42")
+    row_id, _ = storage.upsert_job(job, "match", 100, [], [])
+    storage.mark_notified(row_id, job.url)
+    alias = replace(job, source="other", source_id="alias", url="https://job-boards.greenhouse.io/acme/jobs/42")
+    storage.upsert_job(alias, "match", 100, [], [])
+    fresh = job_factory(source_id="fresh", url="https://example.org/jobs/fresh")
+    fresh_id, _ = storage.upsert_job(fresh, "match", 80, [], [])
+    assert [row["id"] for row in storage.pending_jobs(limit=1)] == [fresh_id]
