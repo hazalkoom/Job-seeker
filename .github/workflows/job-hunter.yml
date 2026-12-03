@@ -94,9 +94,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: requirements/runtime.lock
       - name: Install discovery dependencies
-        run: python -m pip install -r requirements.txt
+        run: >-
+          python -m pip install --require-hashes --only-binary :all:
+          -r requirements/runtime.lock
       - name: Find trusted discovery history
         id: history
         uses: actions/github-script@v7

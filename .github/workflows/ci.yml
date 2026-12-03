@@ -28,8 +28,8 @@ jobs:
         run: |
           archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           release="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
-          curl --fail --silent --show-error --location --retry 3 "$release/$archive" --output "$RUNNER_TEMP/$archive"
-          curl --fail --silent --show-error --location --retry 3 "$release/actionlint_${ACTIONLINT_VERSION}_checksums.txt" --output "$RUNNER_TEMP/checksums.txt"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 3 "$release/$archive" --output "$RUNNER_TEMP/$archive"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 3 "$release/actionlint_${ACTIONLINT_VERSION}_checksums.txt" --output "$RUNNER_TEMP/checksums.txt"
           (cd "$RUNNER_TEMP" && sha256sum --check --ignore-missing checksums.txt)
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
       - name: Validate workflow syntax
@@ -60,10 +60,12 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
+            requirements/runtime.lock
+            requirements/dev.lock
       - name: Install development dependencies
-        run: python -m pip install -r requirements-dev.txt
+        run: >-
+          python -m pip install --require-hashes --only-binary :all:
+          -r requirements/dev.lock
       - name: Check dependency compatibility
         run: python -m pip check
       - name: Lint Python

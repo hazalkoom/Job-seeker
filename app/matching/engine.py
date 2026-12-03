@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 import re
 from app.config import settings
 from app.models import Job
+from app.text import clean_html
 from app.matching import rules as r
 from app.matching.dates import posting_age
 from app.matching.eligibility import assess_location, explicit_restriction, is_local
@@ -171,7 +172,7 @@ def _decision(evidence):
 
 
 def classify(job):
-    description = re.sub(r"(?s)<[^>]+>", " ", job.description or "").strip()
+    description = clean_html(job.description)
     evidence = Evidence(
         job, description, f"{job.title} {description} {job.eligibility} {job.employment_type}".casefold()
     )

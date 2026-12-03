@@ -12,7 +12,7 @@ Python 3.11 or newer is required; CI checks Python 3.11 and 3.12.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install --require-hashes --only-binary :all: -r requirements/runtime.lock
 cp .env.example .env
 # Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env.
 python -m jobhunter run --dry-run
@@ -93,7 +93,7 @@ docs/                Configuration, sources, architecture, and operations
 - [Development](docs/DEVELOPMENT.md)
 
 ```bash
-pip install -r requirements-dev.txt
+pip install --require-hashes --only-binary :all: -r requirements/dev.lock
 pytest -q
 python -m ruff check app jobhunter tests
 ```

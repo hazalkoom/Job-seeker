@@ -1,9 +1,9 @@
 """Extract experience requirements while preserving the employer's evidence."""
 
 from __future__ import annotations
-import html
 import re
 from dataclasses import dataclass
+from app.text import plain_text
 
 _NUMBER = r"(?:\d+(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
 _NUMBERS = {
@@ -56,9 +56,8 @@ def _number(value):
 
 
 def _segments(value):
-    value = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", value or "")
-    value = html.unescape(re.sub(r"(?s)<[^>]+>", " ", value))
-    return [s.strip(" -•\t") for s in re.split(r"[\r\n•▪●◦]+|(?<=[.!?;])\s+", value) if s.strip()]
+    text = plain_text(value, separator="\n")
+    return [segment.strip(" -•\t") for segment in re.split(r"[\r\n•▪●◦]+|(?<=[.!?;])\s+", text) if segment.strip()]
 
 
 def _has_context(segment, match):

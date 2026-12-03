@@ -1,7 +1,6 @@
 """Shared GET-only transport, source isolation, and job normalization."""
 
 from __future__ import annotations
-import html
 import logging
 import re
 import time
@@ -9,6 +8,7 @@ from datetime import datetime, timezone
 import httpx
 from app.config import settings
 from app.models import Job
+from app.text import clean_html
 
 LOG = logging.getLogger(__name__)
 HEADERS = {
@@ -35,11 +35,6 @@ def get_json(url, *, params=None):
 
 def get_text(url):
     return get_response(url).text
-
-
-def clean_html(value):
-    text = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", str(value or ""))
-    return re.sub(r"\s+", " ", html.unescape(re.sub(r"(?s)<[^>]+>", " ", text))).strip()
 
 
 def first(item, *keys, default=""):

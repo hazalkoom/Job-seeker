@@ -1,7 +1,7 @@
 # Development
 
 ```bash
-pip install -r requirements-dev.txt
+pip install --require-hashes --only-binary :all: -r requirements/dev.lock
 pytest -q
 python -m ruff check app jobhunter tests .github/scripts run_once.py
 python -m ruff format --check app jobhunter tests .github/scripts run_once.py
@@ -31,3 +31,12 @@ reorganizing code. The test suite is deliberately about discovery and delivery.
 The project keeps the small `run_once.py` entry point for existing local search
 schedules. New commands belong in `app/cli.py`; adding a new feature is not a reason
 to create another overlapping operational script.
+
+Dependency ranges live in `requirements.txt` and `requirements-dev.txt`. The compact
+`requirements/*.lock` files pin transitive versions and hashes for Python 3.11+;
+CI and production install those files with source builds disabled. To refresh them:
+
+```bash
+uv pip compile requirements.txt --python-version 3.11 --universal --generate-hashes --no-annotate --no-header --no-build -o requirements/runtime.lock
+uv pip compile requirements-dev.txt -c requirements/runtime.lock --python-version 3.11 --universal --generate-hashes --no-annotate --no-header --no-build -o requirements/dev.lock
+```

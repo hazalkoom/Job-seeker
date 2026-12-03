@@ -10,6 +10,10 @@ from app.matching.dates import parse_date
 from app.sources.common import clean_html, get_text, normalize_job
 
 LOG = logging.getLogger(__name__)
+WORLDWIDE_REMOTE = re.compile(
+    r"\bremote[-–—,: ]+(?:worldwide|anywhere|globally)\b|\bworldwide remote\b|\bwork from anywhere\b"
+)
+EGYPT_REMOTE = re.compile(r"\bremote[-–—,: ]+(?:(?:from|in) )?egypt\b|\bwork from egypt\b|\begypt-based remote\b")
 
 
 def _local_name(tag):
@@ -85,16 +89,15 @@ def _is_remote_feed(name, url):
 
 
 def _location(text, remote_feed):
-    if re.search(
-        r"remote\s*[-–,: ]+\s*(?:worldwide|anywhere|globally)|worldwide remote|work from anywhere", text, re.I
-    ):
+    text = " ".join(text.casefold().split())
+    if WORLDWIDE_REMOTE.search(text):
         return "Remote worldwide", "Remote worldwide", True
-    if re.search(r"remote\s*[-–,: ]+\s*(?:(?:from|in)\s+)?Egypt|work from Egypt|Egypt-based remote", text, re.I):
+    if EGYPT_REMOTE.search(text):
         return "Remote Egypt", "Remote Egypt", True
-    if remote_feed or re.search(r"\b(remote|work from home|distributed)\b", text, re.I):
+    if remote_feed or re.search(r"\b(remote|work from home|distributed)\b", text):
         return "Remote (eligibility not supplied)", "", True
-    city = re.search(r"\b(Cairo|Mansoura|Giza|Egypt|Germany|Poland|Netherlands|France|Greece)\b", text, re.I)
-    return city[0] if city else "Location not supplied", "", False
+    city = re.search(r"\b(cairo|mansoura|giza|egypt|germany|poland|netherlands|france|greece)\b", text)
+    return city[0].title() if city else "Location not supplied", "", False
 
 
 def _parse(item, name, remote_feed):

@@ -2,7 +2,7 @@
 
 `workflows/ci.yml` checks pushes, pull requests, and manual CI dispatches. It keeps
 the protected-branch check names `Workflow lint`, `Python 3.11`, and `Python 3.12`.
-Python jobs install only the current development requirements, run Ruff and the
+Python jobs install the hash-locked, wheel-only development requirements, run Ruff and the
 offline suite, exercise the CLI without searching, and retain JUnit results for seven
 days. Workflow lint uses a checksum-verified actionlint release. SonarCloud remains
 an external repository check; this folder does not change its settings.
