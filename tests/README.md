@@ -11,6 +11,7 @@ No real Telegram credentials or live source requests are needed.
 | `test_architecture.py` | Twenty-line function limit across application, entry points, tests, and GitHub helpers; browser/server dependency exclusions; POST ownership; obsolete-module and CV exclusions. |
 | `test_cli.py` | Command dispatch, dry-run intent, exit codes, actionable configuration failures, and rejection of removed submission arguments. |
 | `test_discovery.py` | Source isolation, best-evidence deduplication, dry-run side effects, retries after failed delivery, receipt suppression, alert limits, requalification, and stale-queue starvation regression. |
+| `test_registry.py` | Public board registry uniqueness, valid tenants/providers and verified Egyptian board loading. |
 | `test_storage.py` | Additive legacy migration, required legacy timestamps, imported notification receipts, no creation on read-only lookup, no new reject-row bloat, and alias filtering before limits. |
 | `test_telegram.py` | HTML escaping, review labels, manual links, rejection handling, bounded retry behavior, and Telegram-only posting. |
 | `test_text.py` | HTML script/style removal, experience paragraph separation, and long remote-location separator regressions. |

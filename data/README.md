@@ -7,7 +7,7 @@
 
 The current CSV columns are `ats,slug,company,remote_friendly,egypt_presence`.
 `ats`, `slug`, and `company` drive loading; the final two columns are notes and are
-not eligibility evidence for an individual job. The shipped 97 entries are targets,
+not eligibility evidence for an individual job. The shipped 109 entries are targets,
 not a claim that all boards are live or that every role accepts Egypt.
 
 Use the provider's actual public board slug. Registry rows supplement corresponding
@@ -22,3 +22,9 @@ to mark a job eligible from Egypt. Verify geography again on each listing.
 
 See [source adapters](../app/sources/README.md), [configuration](../docs/CONFIGURATION.md),
 and [source coverage](../docs/SOURCES.md).
+
+Twelve additions were verified on 2026-12-03: seven Workable employers, three
+Pinpoint tenants and two Teamtailor tenants. Each had explicit Egyptian job locations
+in its saved public response. These are board checks, not a guarantee of current
+junior/fresh/eligible vacancies. [Research and endpoint evidence](../docs/research/README.md)
+explain missing dates, empty legacy boards and rejected guesses.
