@@ -92,3 +92,15 @@ Publication uses the dedicated feature branch after local review. GitHub's norma
 workflow can be dispatched against that branch for Python 3.11/3.12 evidence; it is
 separate from the production discovery workflow. GitHub run results and the final
 user-facing report identify the actual published head and remote check outcomes.
+
+## Remote CI portability follow-up
+
+Offline CI run `47163197354` on `3cfb235` passed workflow lint but found three context
+test failures in each Python job: the runner lacks ripgrep (302 tests still passed
+per job). Context inspection now prefers ripgrep and falls back to standard `grep`.
+Controlled-PATH regressions cover valid code, a file with no symbols and a missing
+file without ripgrep. This removes a mandatory developer/runner tool dependency;
+the offline suite does not skip the failing cases or install another CI package.
+Follow-up local verification passes all 308 tests on Python 3.12.8 and 3.15.2, plus
+full lint/format/dependency/smoke/workflow checks. The published follow-up head is
+rechecked through the same offline GitHub CI workflow.

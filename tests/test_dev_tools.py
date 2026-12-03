@@ -121,6 +121,20 @@ def test_context_outlines_code_without_importing_it_or_reading_dotenv(dev_reposi
     assert not (dev_repository / "calls.txt").exists()
 
 
+@pytest.mark.parametrize("target,code", [("example.py", 0), ("empty.py", 0), ("missing.py", 1)])
+def test_context_uses_standard_grep_when_ripgrep_is_unavailable(dev_repository, monkeypatch, target, code):
+    binaries = dev_repository / "bin"
+    binaries.mkdir()
+    for name in ("bash", "dirname", "git", "grep"):
+        (binaries / name).symlink_to(shutil.which(name))
+    (dev_repository / "empty.py").write_text("# No imports or symbols\n")
+    monkeypatch.setenv("PATH", str(binaries))
+    result = _run_dev(dev_repository, "context", target)
+    assert result.returncode == code, result.stderr
+    if target == "example.py":
+        assert "example.py:1:def example():" in result.stdout
+
+
 def test_changes_includes_committed_staged_unstaged_and_untracked_names(dev_repository):
     path = dev_repository / "example.py"
     path.write_text("# committed\n")

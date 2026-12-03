@@ -28,11 +28,16 @@ context() {
     printf 'Flow: app/cli.py -> app/discovery.py -> sources/matching/storage/telegram\n'
     printf 'Guides: docs/ARCHITECTURE.md, docs/DEVELOPMENT.md, docs/OPERATIONS.md\n'
     printf 'Decisions: docs/decisions/README.md; inventories: REPOSITORY_GUIDE.md\n'
-    printf '\nImports and symbols (use rg for call sites and full implementations):\n'
+    printf '\nImports and symbols (use rg or grep for call sites and implementations):\n'
     if [[ $# -eq 0 ]]; then
         set -- app/cli.py app/discovery.py app/storage.py
     fi
-    rg -nH '^(async )?def |^class |^(from|import) ' -- "$@" || [[ $? -eq 1 ]]
+    local pattern='^(async )?def |^class |^(from|import) '
+    if command -v rg >/dev/null 2>&1; then
+        rg -nH "$pattern" -- "$@" || [[ $? -eq 1 ]]
+    else
+        grep -nHE "$pattern" -- "$@" || [[ $? -eq 1 ]]
+    fi
 }
 
 changes() {

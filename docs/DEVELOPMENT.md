@@ -14,7 +14,8 @@ python -m ruff format --check app jobhunter tests .github/scripts run_once.py
 
 Run `./dev.sh help` for the small development entry point. It changes to the
 repository directory, disables dotenv loading and never searches jobs or sends
-Telegram. It requires Bash, Git, ripgrep and the installed development dependencies.
+Telegram. It requires Bash, Git, standard `grep` and the installed development
+dependencies. Ripgrep is preferred when available, with no mandatory install.
 
 ```bash
 ./dev.sh context app/discovery.py app/storage.py
@@ -24,8 +25,9 @@ Telegram. It requires Bash, Git, ripgrep and the installed development dependenc
 ./dev.sh verify
 ```
 
-`context` reads Git state and outlines imports/definitions with `rg`, without executing
-the inspected modules. It defaults to CLI/discovery/storage and prints the reading
+`context` reads Git state and outlines imports/definitions with `rg` (or `grep` when
+ripgrep is absent), without executing the inspected modules. It defaults to
+CLI/discovery/storage and prints the reading
 map. `changes` separates commits since the base's merge point from staged/unstaged
 statistics and untracked names; it does not print diff contents or environment values.
 These summaries guide investigation; inspect full relevant code/diffs before editing.
