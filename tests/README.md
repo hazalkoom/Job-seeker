@@ -1,0 +1,25 @@
+# Test suite
+
+The suite runs offline with temporary databases and mocked provider responses.
+`conftest.py` selects `/dev/null` for dotenv loading before importing application
+configuration and blocks the HTTPX `get`/`post` entry points used by current adapters.
+No real Telegram credentials or live source requests are needed.
+
+| File or folder | What it verifies |
+|---|---|
+| `conftest.py` | Offline HTTP guard, isolated SQLite fixture, and synthetic `Job` factory. |
+| `test_architecture.py` | Twenty-line function limit across application, entry points, tests, and GitHub helpers; browser/server dependency exclusions; POST ownership; obsolete-module and CV exclusions. |
+| `test_cli.py` | Command dispatch, dry-run intent, exit codes, actionable configuration failures, and rejection of removed submission arguments. |
+| `test_discovery.py` | Source isolation, best-evidence deduplication, dry-run side effects, retries after failed delivery, receipt suppression, alert limits, requalification, and stale-queue starvation regression. |
+| `test_storage.py` | Additive legacy migration, required legacy timestamps, imported notification receipts, no creation on read-only lookup, no new reject-row bloat, and alias filtering before limits. |
+| `test_telegram.py` | HTML escaping, review labels, manual links, rejection handling, bounded retry behavior, and Telegram-only posting. |
+| `test_text.py` | HTML script/style removal, experience paragraph separation, and long remote-location separator regressions. |
+| `test_workflow_history.py` | Read-only acceptance of valid history and rejection of missing, corrupt, or unrelated SQLite snapshots. |
+| [`matching/`](matching/README.md) | Pure qualification and scoring behavior. |
+| [`sources/`](sources/README.md) | Provider/feed/page parsing and request budgets. |
+| `README.md` | This suite inventory and fixture guide. |
+
+Run `pytest -q` or the full verification commands in [development](../docs/DEVELOPMENT.md).
+Production behavior belongs in fixtures/assertions, not live network-dependent tests.
+Put each new provider's mapping, date, geography, pagination, and failure cases beside
+its source tests. Split reusable arrangements from assertions to keep functions small.

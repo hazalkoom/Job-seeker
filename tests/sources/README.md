@@ -1,0 +1,18 @@
+# Source and transport tests
+
+| File | Coverage |
+|---|---|
+| `test_career_pages.py` | Nested JSON-LD, real employer/date/country preservation, robots restrictions, same-host traversal, page limits, and application/login-link exclusions. |
+| `test_google_jobs.py` | Query rotation/budgets, ISO publication-date handling, and preference for employer links. |
+| `test_himalayas.py` | Published versus updated/missing dates, bounded pagination, repeated-page termination, and Egypt filtering. |
+| `test_international.py` | European Tech Opportunities and Nomado24 field mapping, uncertain geography, provider pagination, query/category failures, source registration, and attribution. |
+| `test_rss.py` | RSS/Atom date/link semantics, independent feed failures, redacted diagnostics, worldwide versus remote-only evidence, and avoidance of feed-label employer guesses. |
+| `test_transport.py` | GET-only shared transport and retries for selected temporary HTTP statuses. |
+| `README.md` | This adapter-test inventory. |
+
+Tests replace provider responses rather than reaching real endpoints. Small synthetic
+payloads should retain the structural fields that control mapping, publication
+semantics, and country eligibility. A live source probe is separate research/operations
+work; it does not belong in the normal test suite.
+
+See [adapter inventory](../../app/sources/README.md) and [suite guide](../README.md).
