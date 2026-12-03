@@ -104,3 +104,17 @@ def test_total_or_malformed_provider_failure_is_visible(monkeypatch, data):
 def test_valid_empty_provider_is_successful(monkeypatch):
     _setup(monkeypatch, lambda *_a, **_k: {"data": [], "has_more": False})
     assert fourdayweek.fetch_jobs() == []
+
+
+def test_later_page_failure_keeps_earlier_results_and_warns(monkeypatch, caplog):
+    def get(_url, *, params):
+        if "country" not in params:
+            return {"data": [], "has_more": False}
+        if params["page"] == 2:
+            raise ValueError("private provider details")
+        return {"data": [ITEM], "has_more": True}
+
+    _setup(monkeypatch, get)
+    jobs = fourdayweek.fetch_jobs()
+    assert len(jobs) == 1 and jobs[0].source_id == "one"
+    assert "partial query" in caplog.text and "private provider details" not in caplog.text

@@ -41,7 +41,7 @@ See [configuration](../../docs/CONFIGURATION.md) for the exact board variables.
 | File | What it searches and preserves |
 |---|---|
 | `workingnomads.py` | One GET to the officially linked free subset; preserves provider job URL, `pub_date`, full description and location restrictions. |
-| `fourdayweek.py` | Documented v2 API; capped Egypt/general remote queries, full descriptions, original posting dates and versioned job-country allow-lists. |
+| `fourdayweek.py` | Documented v2 API; capped Egypt/general remote queries, full descriptions, original posting dates and versioned job-country allow-lists. Later-page failures retain successful earlier pages and warn. |
 | `remoteok.py` | Public RemoteOK JSON feed; skips feed metadata records. |
 | `remotive.py` | One public Remotive catalogue GET per cycle; retains full description, publication date, source URL and candidate restrictions. |
 | `himalayas.py` | Egypt-filtered, bounded keyword searches. Stops repeated pages and retains structured country/timezone restrictions with presence markers. Uses at most three internal workers. |

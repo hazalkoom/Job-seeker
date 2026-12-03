@@ -12,13 +12,10 @@ LOG = logging.getLogger(__name__)
 PAGE_SIZE = 100
 
 
-def _locations(item):
-    return records(item, "locations")
-
-
 def _location(item):
     places = [
-        ", ".join(str(place.get(k) or "") for k in ("city", "country") if place.get(k)) for place in _locations(item)
+        ", ".join(str(place.get(k) or "") for k in ("city", "country") if place.get(k))
+        for place in records(item, "locations")
     ]
     return "; ".join(places)
 
@@ -27,7 +24,7 @@ def _countries(item):
     return list(
         dict.fromkeys(
             str(place["country"]).strip()
-            for place in _locations(item)
+            for place in records(item, "locations")
             if place.get("country") and place.get("work_arrangement", item.get("work_arrangement")) == "remote"
         )
     )
@@ -53,21 +50,35 @@ def _parse(item):
     )
 
 
+def _read_page(country, page):
+    params = {"page": page, "limit": PAGE_SIZE, "work_arrangement": "remote"}
+    if country:
+        params["country"] = country
+    data = get_json(URL, params=params)
+    return required_records(data, "data"), data.get("has_more") is True
+
+
+def _query_pages(country):
+    for page in range(1, settings.source_max_pages + 1):
+        try:
+            yield _read_page(country, page)
+        except (httpx.HTTPError, ValueError, TypeError):
+            if page == 1:
+                raise
+            LOG.warning("4dayweek pagination stopped after a partial query")
+            break
+
+
 def _read_query(country):
     jobs, seen = [], set()
-    for page in range(1, settings.source_max_pages + 1):
-        params = {"page": page, "limit": PAGE_SIZE, "work_arrangement": "remote"}
-        if country:
-            params["country"] = country
-        data = get_json(URL, params=params)
-        items = required_records(data, "data")
+    for items, has_more in _query_pages(country):
         parsed = map_jobs(items, _parse)
         identifiers = {job.source_id for job in parsed}
         if not items or identifiers and identifiers <= seen:
             break
         jobs.extend(parsed)
         seen.update(identifiers)
-        if data.get("has_more") is not True:
+        if not has_more:
             break
     return jobs
 
