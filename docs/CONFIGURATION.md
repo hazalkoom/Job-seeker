@@ -53,8 +53,9 @@ listing. Existing entries are preserved during cleanup.
 
 Additional boards can be supplied as `Company:slug;Company:slug` through
 `GREENHOUSE_BOARDS`, `LEVER_SITES`, `ASHBY_BOARDS`, `WORKABLE_ACCOUNTS`,
-`SMARTRECRUITERS_COMPANIES`, `RECRUITEE_COMPANIES`, `BAMBOOHR_COMPANIES`, and
-`BREEZY_COMPANIES`, `TEAMTAILOR_COMPANIES`, and `PINPOINT_BOARDS`. Environment entries override a duplicate registry slug.
+`SMARTRECRUITERS_COMPANIES`, `RECRUITEE_COMPANIES`, `BAMBOOHR_COMPANIES`,
+`BREEZY_COMPANIES`, `TEAMTAILOR_COMPANIES`, and `PINPOINT_BOARDS`.
+Environment entries override a duplicate registry slug.
 
 Each connector has `ENABLE_<UPPERCASE_MODULE_NAME>`, defaulting to true. Examples:
 `ENABLE_GREENHOUSE=false`, `ENABLE_HN_JOBS=false`, `ENABLE_GOOGLE_JOBS=false`.
@@ -69,6 +70,8 @@ that configuration exists. `python -m jobhunter sources` lists active connectors
 more API credits, including on dry runs. Rotation uses six-hour UTC slots; the Cairo
 workflow schedule is separate. Searches explicitly mentioning Egyptian cities use
 Egypt targeting; worldwide queries do not inherit that restriction.
+
+## Additional public APIs and employer feeds
 
 `ENABLE_FOURDAYWEEK` defaults to true. It performs Egypt-filtered and general remote
 queries, each capped by `SOURCE_MAX_PAGES` (100 records/page), with repeated-page

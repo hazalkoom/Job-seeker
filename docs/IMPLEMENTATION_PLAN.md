@@ -56,5 +56,24 @@ All offline and remote required checks must pass on the published head.
 
 ## Outcome
 
-Implementation pending at plan creation. Update this section after verification with
-actual source/board counts, tests, commit range, known limits and remote CI outcome.
+Implementation and local verification complete on 2026-12-03. Scope delivered:
+
+- 23 implemented connector types (10 ATS and 9 other public job APIs, plus Google
+  Jobs, RSS, Hacker News and career pages). Activation still depends on settings.
+- 109 board targets, including 12 newly verified Egyptian employer boards. Old rows
+  are retained historical targets, not all revalidated live boards.
+- Five default RSS feeds, including the two new verified feeds.
+- Four new adapters, shared feed parsing, Remotive polling and Workable schema fixes,
+  stricter geography, partial-page retention and configuration/documentation guards.
+- Independent read-only code and documentation reviews completed. Their two code
+  findings (country exclusion precedence and partial-page data loss) were fixed in
+  separate commits with regressions.
+- 230 offline tests passed locally on Python 3.15.2; Ruff lint/format, actionlint and
+  harmless CLI help/source-list checks passed. Parser smoke checks against saved
+  public responses normalized 309 jobs across the new providers/tenants without
+  database writes, live searches or Telegram delivery.
+
+Publication and Python 3.11/3.12 remote CI are the final step. Their observed result
+will be recorded after the branch/PR exists. No production run or merge is authorized
+by this plan. Missing dates, uncertain candidate countries, at-least-once delivery
+and historical registry limitations remain explicit in the relevant guides.
