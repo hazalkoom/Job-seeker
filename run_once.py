@@ -1,6 +1,7 @@
-import json
+"""Compatibility entry point; use python -m jobhunter run for new schedules."""
 
-from app.runner import run_once
+import sys
+from app.cli import main
 
 if __name__ == "__main__":
-    print(json.dumps(run_once(), indent=2, ensure_ascii=False))
+    raise SystemExit(main(["run", *sys.argv[1:]]))

@@ -1,57 +1,39 @@
+# Local credentials and runtime history
 .env
 .env.*
 !.env.example
+jobs.sqlite3
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+logs/
+state/
+
+# Python environments and generated output
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
-jobs.sqlite3
-state/
-run-report.json
-job_hunter_debug_*.zip
-*.patch
-*.bak
-*.pre-phase*.bak
-.workflow-debug-backups/
-*.sqlite
-*.sqlite3
-*.sqlite3-shm
-*.sqlite3-wal
-*.db
+test-results/
 *.log
 *.zip
-# Private application profile, answer bank, and CV
-/candidate_profile.json
-/application_answers.json
-/private/*
-!/private/*.gpg
-/cvs/
-/Mohamed_Ahmed*.pdf
-/mohamed_ahmed*.pdf
-/candidate_documents/
-# Redacted runtime audit log (upload only through the diagnostic artifact)
-/logs/
-job_hunter_diagnostics_*.zip
+*.bak
+*.patch
 
-storage-state.json
+# Local development and cloud configuration
+.agents/
+.codex/
+.aws/
 
-files/
-job-hunter-full-package/
-
-
+# Candidate documents are not part of this discovery-only application
+*.pdf
+*.pdf.gpg
 candidate_profile.json
-
 application_answers.json
-
 private/
-
-files2/
-data/pending_questions.json
-data/serpapi_ats_cache.json
-data/proposed_companies.csv
-
+cvs/

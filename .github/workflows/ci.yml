@@ -3,59 +3,86 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   workflow-lint:
     name: Workflow lint
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out repository
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.24'
-          cache: false
-      # actionlint 1.7.7 predates GitHub's schedule timezone key.
-      - run: >-
-          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+      - name: Install verified actionlint binary
+        env:
+          ACTIONLINT_VERSION: "1.7.7"
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          release="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 3 "$release/$archive" --output "$RUNNER_TEMP/$archive"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 3 "$release/actionlint_${ACTIONLINT_VERSION}_checksums.txt" --output "$RUNNER_TEMP/checksums.txt"
+          (cd "$RUNNER_TEMP" && sha256sum --check --ignore-missing checksums.txt)
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
+      - name: Validate workflow syntax
+        # Version 1.7.7 predates the schedule timezone key; retain all other checks.
+        run: >-
+          "$RUNNER_TEMP/actionlint"
           -ignore 'element of "schedule" section must be mapping and must contain one key "cron"'
 
   python:
     name: Python ${{ matrix.python }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.11', '3.12']
+        python: ["3.11", "3.12"]
     env:
-      JOBHUNTER_REQUIRE_CHROMIUM: '1'
-      AUTO_APPLY_ENABLED: 'false'
+      JOBHUNTER_ENV_FILE: /dev/null
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out repository
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: requirements/ci-${{ matrix.python }}.txt
-      - run: >-
-          python -m pip install --require-hashes --only-binary :all: -r requirements/ci-${{ matrix.python }}.txt
-      - run: python -m pip check
-      - run: python -m ruff check --select F,E9 app jobhunter scripts tests
-      - run: python -m playwright install --with-deps chromium
-      - run: pytest -q --junitxml=test-results/junit.xml
-      - uses: actions/upload-artifact@v4
+          cache-dependency-path: |
+            requirements/runtime.lock
+            requirements/dev.lock
+      - name: Install development dependencies
+        run: >-
+          python -m pip install --require-hashes --only-binary :all:
+          -r requirements/dev.lock
+      - name: Check dependency compatibility
+        run: python -m pip check
+      - name: Lint Python
+        run: python -m ruff check app jobhunter tests .github/scripts run_once.py
+      - name: Check formatting
+        run: python -m ruff format --check app jobhunter tests .github/scripts run_once.py
+      - name: Run offline tests
+        run: python -m pytest -q --junitxml=test-results/junit.xml
+      - name: Check real CLI entry points without network access
+        run: |
+          python -m jobhunter --help
+          python -m jobhunter sources
+      - name: Preserve test results
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: test-results-${{ matrix.python }}
-          path: test-results/
-          retention-days: 14
+          name: test-results-python-${{ matrix.python }}
+          path: test-results/junit.xml
+          if-no-files-found: ignore
+          retention-days: 7

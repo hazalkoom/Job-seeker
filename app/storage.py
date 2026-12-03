@@ -1,251 +1,181 @@
-from __future__ import annotations
+"""SQLite discovery history and delivery receipts; legacy tables stay untouched."""
 
-import json
-import sqlite3
+from contextlib import contextmanager
+from dataclasses import asdict
 from datetime import datetime, timezone
+import json
 from pathlib import Path
-
+import sqlite3
 from app.config import settings
 from app.models import Job
+from app.urls import ats_posting_key, canonical_job_url
+
+COLUMNS = {
+    "source": "TEXT NOT NULL DEFAULT ''",
+    "source_id": "TEXT NOT NULL DEFAULT ''",
+    "title": "TEXT NOT NULL DEFAULT ''",
+    "company": "TEXT NOT NULL DEFAULT ''",
+    "location": "TEXT NOT NULL DEFAULT ''",
+    "url": "TEXT NOT NULL DEFAULT ''",
+    "description": "TEXT NOT NULL DEFAULT ''",
+    "posted_at": "TEXT NOT NULL DEFAULT ''",
+    "date_kind": "TEXT NOT NULL DEFAULT 'unknown'",
+    "remote": "INTEGER NOT NULL DEFAULT 0",
+    "workplace_type": "TEXT NOT NULL DEFAULT 'unknown'",
+    "employment_type": "TEXT NOT NULL DEFAULT ''",
+    "eligibility": "TEXT NOT NULL DEFAULT ''",
+    "description_quality": "TEXT NOT NULL DEFAULT 'unknown'",
+    "status": "TEXT NOT NULL DEFAULT 'review'",
+    "score": "INTEGER NOT NULL DEFAULT 0",
+    "reasons": "TEXT NOT NULL DEFAULT '[]'",
+    "concerns": "TEXT NOT NULL DEFAULT '[]'",
+    "first_seen_at": "TEXT NOT NULL DEFAULT ''",
+    "last_seen_at": "TEXT NOT NULL DEFAULT ''",
+    "notified_at": "TEXT",
+}
 
 
-def _connect() -> sqlite3.Connection:
-    path = Path(settings.database_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, timeout=20)
-    conn.row_factory = sqlite3.Row
-    return conn
+def identity(url):
+    return ats_posting_key(url) or canonical_job_url(url)
 
 
-def init_db() -> None:
-    with _connect() as conn:
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS jobs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                source TEXT NOT NULL,
-                source_id TEXT NOT NULL,
-                title TEXT NOT NULL,
-                company TEXT NOT NULL,
-                location TEXT NOT NULL,
-                url TEXT NOT NULL,
-                description TEXT NOT NULL DEFAULT '',
-                posted_at TEXT NOT NULL DEFAULT '',
-                date_kind TEXT NOT NULL DEFAULT 'posted',
-                remote INTEGER NOT NULL DEFAULT 0,
-                workplace_type TEXT NOT NULL DEFAULT 'unknown',
-                employment_type TEXT NOT NULL DEFAULT '',
-                eligibility TEXT NOT NULL DEFAULT '',
-                description_quality TEXT NOT NULL DEFAULT 'unknown',
-                status TEXT NOT NULL DEFAULT 'review',
-                score INTEGER NOT NULL DEFAULT 0,
-                reasons TEXT NOT NULL DEFAULT '[]',
-                concerns TEXT NOT NULL DEFAULT '[]',
-                first_seen_at TEXT NOT NULL,
-                last_seen_at TEXT NOT NULL,
-                notified_at TEXT,
-                UNIQUE(source, source_id)
-            )"""
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+@contextmanager
+def connection(*, readonly=False):
+    path = Path(settings.database_path).expanduser().resolve()
+    if not readonly:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    database = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) if readonly else sqlite3.connect(path, timeout=20)
+    database.row_factory = sqlite3.Row
+    try:
+        with database:
+            yield database
+    finally:
+        database.close()
+
+
+def _columns(database):
+    return {row[1] for row in database.execute("PRAGMA table_info(jobs)")}
+
+
+def _migrate(database):
+    existing = _columns(database)
+    for name, definition in COLUMNS.items():
+        if name not in existing:
+            database.execute(f"ALTER TABLE jobs ADD COLUMN {name} {definition}")
+    if "created_at" in existing:
+        database.execute("UPDATE jobs SET first_seen_at=created_at WHERE first_seen_at=''")
+        database.execute("UPDATE jobs SET last_seen_at=created_at WHERE last_seen_at=''")
+
+
+def init_db():
+    definitions = ", ".join(f"{name} {definition}" for name, definition in COLUMNS.items())
+    with connection() as database:
+        if database.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+            raise ValueError("Job history integrity check failed")
+        database.execute(
+            f"CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, {definitions}, UNIQUE(source,source_id))"
         )
-        # Upgrade databases created by earlier versions without deleting saved history.
-        existing_columns = {row[1] for row in conn.execute("PRAGMA table_info(jobs)").fetchall()}
-        migrations = {
-            "date_kind": "TEXT NOT NULL DEFAULT 'posted'",
-            "workplace_type": "TEXT NOT NULL DEFAULT 'unknown'",
-            "eligibility": "TEXT NOT NULL DEFAULT ''",
-            "description_quality": "TEXT NOT NULL DEFAULT 'unknown'",
-            "status": "TEXT NOT NULL DEFAULT 'review'",
-            "score": "INTEGER NOT NULL DEFAULT 0",
-            "reasons": "TEXT NOT NULL DEFAULT '[]'",
-            "concerns": "TEXT NOT NULL DEFAULT '[]'",
-            "first_seen_at": "TEXT NOT NULL DEFAULT ''",
-            "last_seen_at": "TEXT NOT NULL DEFAULT ''",
-            "notified_at": "TEXT",
-        }
-        for column, definition in migrations.items():
-            if column not in existing_columns:
-                conn.execute(f"ALTER TABLE jobs ADD COLUMN {column} {definition}")
-        # Old schemas used created_at; preserve it and backfill the new timestamp fields.
-        columns = {row[1] for row in conn.execute("PRAGMA table_info(jobs)").fetchall()}
-        if "created_at" in columns:
-            conn.execute("UPDATE jobs SET first_seen_at=created_at WHERE first_seen_at=''")
-            conn.execute("UPDATE jobs SET last_seen_at=created_at WHERE last_seen_at=''")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status)")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_jobs_last_seen ON jobs(last_seen_at)")
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS application_queue (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                job_id INTEGER NOT NULL,
-                canonical_url TEXT NOT NULL UNIQUE,
-                status TEXT NOT NULL DEFAULT 'pending_review',
-                qualification_status TEXT NOT NULL DEFAULT 'review',
-                score INTEGER NOT NULL DEFAULT 0,
-                reasons TEXT NOT NULL DEFAULT '[]',
-                concerns TEXT NOT NULL DEFAULT '[]',
-                preflight_status TEXT NOT NULL DEFAULT 'not_run',
-                preflight_blockers TEXT NOT NULL DEFAULT '[]',
-                preflight_warnings TEXT NOT NULL DEFAULT '[]',
-                sightings_count INTEGER NOT NULL DEFAULT 1,
-                first_seen_at TEXT NOT NULL,
-                last_seen_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                reviewed_at TEXT,
-                ready_at TEXT,
-                submitted_at TEXT,
-                submission_reference TEXT NOT NULL DEFAULT '',
-                notes TEXT NOT NULL DEFAULT '',
-                FOREIGN KEY(job_id) REFERENCES jobs(id)
-            )"""
+        _migrate(database)
+        database.execute("CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status)")
+        database.execute(
+            "CREATE TABLE IF NOT EXISTS discovery_receipts (identity TEXT PRIMARY KEY, delivered_at TEXT NOT NULL)"
         )
-        conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_application_queue_status_updated "
-            "ON application_queue(status, updated_at)"
-        )
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS application_events (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                queue_id INTEGER NOT NULL,
-                event_type TEXT NOT NULL,
-                details TEXT NOT NULL DEFAULT '{}',
-                created_at TEXT NOT NULL,
-                FOREIGN KEY(queue_id) REFERENCES application_queue(id)
-            )"""
-        )
-        conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_application_events_queue "
-            "ON application_events(queue_id, created_at)"
-        )
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS referral_contacts (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                company TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT '',
-                profile_url TEXT NOT NULL DEFAULT '',
-                notes TEXT NOT NULL DEFAULT '',
-                added_at TEXT NOT NULL,
-                last_verified_at TEXT NOT NULL DEFAULT ''
-            )"""
-        )
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_referral_contacts_company ON referral_contacts(company)")
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS referral_outreach (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                job_id INTEGER NOT NULL,
-                contact_id INTEGER NOT NULL,
-                status TEXT NOT NULL DEFAULT 'draft',
-                message_draft TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                contacted_at TEXT NOT NULL DEFAULT '',
-                next_followup_at TEXT NOT NULL DEFAULT '',
-                notes TEXT NOT NULL DEFAULT '',
-                UNIQUE(job_id, contact_id),
-                FOREIGN KEY(job_id) REFERENCES jobs(id),
-                FOREIGN KEY(contact_id) REFERENCES referral_contacts(id)
-            )"""
-        )
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_referral_outreach_followup ON referral_outreach(status, next_followup_at)")
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS job_feedback (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                job_id INTEGER NOT NULL,
-                feedback_type TEXT NOT NULL,
-                notes TEXT NOT NULL DEFAULT '',
-                created_at TEXT NOT NULL,
-                FOREIGN KEY(job_id) REFERENCES jobs(id)
-            )"""
-        )
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_job_feedback_job ON job_feedback(job_id, created_at)")
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS question_ledger (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                normalized_key TEXT NOT NULL UNIQUE,
-                question_text TEXT NOT NULL,
-                field_type TEXT NOT NULL DEFAULT 'text',
-                options_json TEXT NOT NULL DEFAULT '[]',
-                html_snippet TEXT NOT NULL DEFAULT '',
-                company TEXT NOT NULL DEFAULT '',
-                ats_host TEXT NOT NULL DEFAULT '',
-                example_url TEXT NOT NULL DEFAULT '',
-                seen_count INTEGER NOT NULL DEFAULT 1,
-                first_seen_at TEXT NOT NULL,
-                last_seen_at TEXT NOT NULL,
-                resolved INTEGER NOT NULL DEFAULT 0
-            )"""
+        database.executemany(
+            "INSERT OR IGNORE INTO discovery_receipts VALUES (?,?)",
+            [
+                (identity(row[0]), row[1])
+                for row in database.execute("SELECT url,notified_at FROM jobs WHERE notified_at IS NOT NULL")
+            ],
         )
 
 
-def upsert_job(job: Job, status: str, score: int, reasons: list[str], concerns: list[str]) -> tuple[bool, bool]:
-    """Persist a listing. Returns (is_new, should_notify)."""
-    now = datetime.now(timezone.utc).isoformat()
-    with _connect() as conn:
-        existing = conn.execute(
-            "SELECT id, notified_at FROM jobs WHERE source=? AND source_id=?",
-            (job.source, job.source_id),
+def _payload(job, status, score, reasons, concerns):
+    return {
+        **asdict(job),
+        "remote": int(job.remote),
+        "status": status,
+        "score": score,
+        "reasons": json.dumps(reasons, ensure_ascii=False),
+        "concerns": json.dumps(concerns, ensure_ascii=False),
+        "last_seen_at": _now(),
+    }
+
+
+def _insert(database, payload):
+    payload = {**payload, "first_seen_at": _now()}
+    if "created_at" in _columns(database):
+        payload["created_at"] = payload["first_seen_at"]
+    columns = ",".join(payload)
+    placeholders = ",".join("?" for _ in payload)
+    return database.execute(f"INSERT INTO jobs ({columns}) VALUES ({placeholders})", tuple(payload.values())).lastrowid
+
+
+def _update(database, row_id, payload):
+    changes = {key: value for key, value in payload.items() if key not in {"source", "source_id"}}
+    statement = ",".join(f"{key}=?" for key in changes)
+    database.execute(f"UPDATE jobs SET {statement} WHERE id=?", (*changes.values(), row_id))
+
+
+def upsert_job(job, status, score, reasons, concerns):
+    payload = _payload(job, status, score, reasons, concerns)
+    with connection() as database:
+        row = database.execute(
+            "SELECT id FROM jobs WHERE (source=? AND source_id=?) OR url=? LIMIT 1",
+            (job.source, job.source_id, job.url),
         ).fetchone()
-        values = (
-            job.title, job.company, job.location, job.url, job.description, job.posted_at, job.date_kind,
-            int(job.remote), job.workplace_type, job.employment_type, job.eligibility, job.description_quality,
-            status, score, json.dumps(reasons, ensure_ascii=False),
-            json.dumps(concerns, ensure_ascii=False), now,
-        )
-        if existing:
-            conn.execute(
-                """UPDATE jobs SET title=?, company=?, location=?, url=?, description=?, posted_at=?, date_kind=?,
-                   remote=?, workplace_type=?, employment_type=?, eligibility=?, description_quality=?, status=?, score=?,
-                   reasons=?, concerns=?, last_seen_at=? WHERE source=? AND source_id=?""",
-                values + (job.source, job.source_id),
-            )
-            # Notify once per job; if a previous run found it but Telegram failed, it remains unnotified.
-            return False, existing["notified_at"] is None and status in {"match", "review"}
-        insert_columns = [
-            "source", "source_id", "title", "company", "location", "url", "description",
-            "posted_at", "date_kind", "remote", "workplace_type", "employment_type",
-            "eligibility", "description_quality", "status", "score", "reasons", "concerns", "first_seen_at", "last_seen_at",
+        if row:
+            _update(database, row[0], payload)
+            return row[0], False
+        if status == "reject":
+            return None, False
+        return _insert(database, payload), True
+
+
+def mark_notified(row_id, url):
+    now = _now()
+    with connection() as database:
+        database.execute("INSERT OR REPLACE INTO discovery_receipts VALUES (?,?)", (identity(url), now))
+        database.execute("UPDATE jobs SET notified_at=? WHERE id=?", (now, row_id))
+
+
+def _pending_rows(database):
+    return database.execute(
+        "SELECT * FROM jobs WHERE status IN ('match','review') AND notified_at IS NULL ORDER BY score DESC,last_seen_at DESC"
+    )
+
+
+def pending_jobs(limit=1000, *, eligible=None):
+    if limit <= 0:
+        return []
+    candidates = []
+    with connection(readonly=True) as database:
+        seen = {row[0] for row in database.execute("SELECT identity FROM discovery_receipts")}
+        for row in _pending_rows(database):
+            key = identity(row["url"])
+            if key in seen or (eligible is not None and not eligible(row)):
+                continue
+            seen.add(key)
+            candidates.append(dict(row))
+            if len(candidates) >= limit:
+                break
+    return candidates
+
+
+def row_job(row):
+    names = Job.__dataclass_fields__
+    return Job(**{key: row[key] for key in names})
+
+
+def list_jobs(status=None, limit=20):
+    if not Path(settings.database_path).expanduser().is_file():
+        return []
+    with connection(readonly=True) as database:
+        where, values = (" WHERE status=?", (status, limit)) if status else ("", (limit,))
+        return [
+            dict(row)
+            for row in database.execute("SELECT * FROM jobs" + where + " ORDER BY last_seen_at DESC LIMIT ?", values)
         ]
-        insert_values = [
-            job.source, job.source_id, job.title, job.company, job.location, job.url,
-            job.description, job.posted_at, job.date_kind, int(job.remote), job.workplace_type,
-            job.employment_type, job.eligibility, job.description_quality, status, score,
-            json.dumps(reasons, ensure_ascii=False), json.dumps(concerns, ensure_ascii=False), now, now,
-        ]
-        columns_now = {row[1] for row in conn.execute("PRAGMA table_info(jobs)").fetchall()}
-        # Older versions may have a required created_at column; populate it when present.
-        if "created_at" in columns_now:
-            insert_columns.append("created_at")
-            insert_values.append(now)
-        placeholders = ", ".join("?" for _ in insert_columns)
-        conn.execute(
-            f"INSERT INTO jobs ({', '.join(insert_columns)}) VALUES ({placeholders})",
-            insert_values,
-        )
-        return True, status in {"match", "review"}
-
-
-def mark_notified(job: Job) -> None:
-    with _connect() as conn:
-        conn.execute(
-            "UPDATE jobs SET notified_at=? WHERE source=? AND source_id=?",
-            (datetime.now(timezone.utc).isoformat(), job.source, job.source_id),
-        )
-
-
-def list_jobs(status: str | None = None, limit: int = 100) -> list[dict]:
-    init_db()
-    with _connect() as conn:
-        if status:
-            rows = conn.execute(
-                "SELECT * FROM jobs WHERE status=? ORDER BY last_seen_at DESC LIMIT ?",
-                (status, max(1, min(limit, 500))),
-            ).fetchall()
-        else:
-            rows = conn.execute(
-                "SELECT * FROM jobs ORDER BY last_seen_at DESC LIMIT ?",
-                (max(1, min(limit, 500)),),
-            ).fetchall()
-    result = []
-    for row in rows:
-        item = dict(row)
-        item["reasons"] = json.loads(item["reasons"] or "[]")
-        item["concerns"] = json.loads(item["concerns"] or "[]")
-        result.append(item)
-    return result

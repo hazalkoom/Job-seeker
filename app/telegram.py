@@ -1,62 +1,74 @@
-from __future__ import annotations
+"""Telegram job cards; the only outbound write integration in the app."""
 
+from html import escape
+import logging
+import time
 import httpx
-
 from app.config import settings
-from app.models import Job
+
+LOG = logging.getLogger(__name__)
 
 
-def format_message(job: Job, status: str, score: int, reasons: list[str], concerns: list[str]) -> str:
-    tag = "MATCH" if status == "match" else "REVIEW — verify before applying"
-    mode = job.workplace_type.replace("_", " ").title()
-    posted = job.posted_at or "Date unavailable"
+def configured():
+    return bool(settings.telegram_bot_token and settings.telegram_chat_id)
+
+
+def _safe(value, limit):
+    return escape(str(value or "")[:limit], quote=True)
+
+
+def _source_credit(source):
+    if source == "nomado24":
+        return '<a href="https://www.nomado24.de">Nomado24</a>'
+    return _safe(source, 100)
+
+
+def format_message(job, status, score, reasons, concerns):
+    label = "MATCH" if status == "match" else "REVIEW — verify the notes"
     lines = [
-        f"{'✅' if status == 'match' else '🔎'} {tag}",
-        f"<b>{_escape(job.title)}</b>",
-        f"🏢 {_escape(job.company)}",
-        f"📍 {_escape(job.location)}",
-        f"💼 {_escape(mode)} | {_escape(job.employment_type or 'Type not listed')}",
-        f"🗓 {_escape(posted)} ({_escape(job.date_kind)}) | Score: {score}/100",
-        f"🔗 <a href=\"{_escape(job.url)}\">Open original listing / apply</a>",
+        f"<b>{label} · {score}/100</b>",
+        f"<b>{_safe(job.title, 160)}</b>",
+        f"{_safe(job.company, 100)} · {_safe(job.location, 160)}",
+        f"Date: {_safe(job.posted_at or 'unknown', 40)} ({_safe(job.date_kind, 15)})",
+        f"Source: {_source_credit(job.source)}",
     ]
-    if reasons:
-        lines.append("\n<b>Why it matched</b>")
-        lines.extend(f"• {_escape(reason)}" for reason in reasons[:5])
-    if concerns:
-        lines.append("\n<b>Check before applying</b>")
-        lines.extend(f"• {_escape(concern)}" for concern in concerns[:5])
-    description = (job.description or "").strip()
-    if description:
-        excerpt = description[:500] + ("…" if len(description) > 500 else "")
-        lines.extend(["\n<b>Description excerpt</b>", _escape(excerpt)])
-    if job.source == "nomado24":
-        # Nomado24's public API requires a visible backlink for attribution.
-        lines.append('\nSource: <a href="https://www.nomado24.de">Nomado24</a>')
-    else:
-        lines.append("\nSource: " + _escape(job.source))
-    return "\n".join(lines)[:3900]
+    lines.extend(f"✓ {_safe(reason, 200)}" for reason in reasons[:2])
+    lines.extend(f"⚠ {_safe(concern, 240)}" for concern in concerns[:3])
+    return "\n".join(lines)
 
 
-def _escape(value: str) -> str:
-    return str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+def _payload(message, url):
+    payload = {
+        "chat_id": settings.telegram_chat_id,
+        "text": message,
+        "parse_mode": "HTML",
+        "link_preview_options": {"is_disabled": True},
+    }
+    if url:
+        payload["reply_markup"] = {"inline_keyboard": [[{"text": "Open job — apply manually", "url": url}]]}
+    return payload
 
 
-def send_message(message: str) -> bool:
-    if not settings.telegram_bot_token or not settings.telegram_chat_id:
-        return False
-    url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage"
+def _post(payload):
+    endpoint = f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage"
     try:
-        with httpx.Client(timeout=15) as client:
-            response = client.post(
-                url,
-                json={
-                    "chat_id": settings.telegram_chat_id,
-                    "text": message,
-                    "parse_mode": "HTML",
-                    "disable_web_page_preview": True,
-                },
-            )
-            response.raise_for_status()
-            return bool(response.json().get("ok"))
+        response = httpx.post(endpoint, json=payload, timeout=settings.request_timeout_seconds)
+        data = response.json()
+        return response.status_code, data if isinstance(data, dict) else {}
     except (httpx.HTTPError, ValueError):
+        return 0, {}
+
+
+def send_message(message, *, url=None):
+    if not configured():
         return False
+    for attempt in range(3):
+        status, data = _post(_payload(message, url))
+        if status == 200 and data.get("ok") is True:
+            return True
+        if status not in {429, 500, 502, 503, 504} or attempt == 2:
+            LOG.error("Telegram delivery failed (status %s)", status)
+            return False
+        retry = (data.get("parameters") or {}).get("retry_after", 2**attempt)
+        time.sleep(max(0, min(60, float(retry))))
+    return False

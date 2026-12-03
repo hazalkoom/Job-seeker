@@ -1,0 +1,23 @@
+# GitHub automation
+
+`workflows/ci.yml` checks pushes, pull requests, and manual CI dispatches. It keeps
+the protected-branch check names `Workflow lint`, `Python 3.11`, and `Python 3.12`.
+Python jobs install the hash-locked, wheel-only development requirements, run Ruff and the
+offline suite, exercise the CLI without searching, and retain JUnit results for seven
+days. Workflow lint uses a checksum-verified actionlint release. SonarCloud remains
+an external repository check; this folder does not change its settings.
+
+`workflows/job-hunter.yml` runs discovery and Telegram delivery on `main`, manually
+or on the enabled Cairo schedule. It has no push trigger, browser installation,
+candidate documents, or submission steps. Existing `job-hunter-production` environment
+secrets remain usable. Source toggles, company lists, matching filters, and search
+budgets are mapped explicitly from repository/environment variables.
+
+Discovery state comes only from unexpired `job-discovery-state` artifacts belonging
+to this repository's main-branch discovery workflow. Current-run artifacts are usable
+on reruns. A read-only SQLite check validates integrity and required discovery tables
+before use and before upload, including when Telegram delivery fails. Old application
+state artifacts are not used. Expired or deleted history can cause repeat alerts.
+
+See [operations](../docs/OPERATIONS.md) for secrets, scheduling, and recovery behavior,
+and [development](../docs/DEVELOPMENT.md) for local verification commands.

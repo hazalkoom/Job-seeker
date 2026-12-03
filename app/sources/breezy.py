@@ -1,48 +1,33 @@
-from __future__ import annotations
+"""Public Breezy HR positions."""
 
 from app.config import settings
-from app.models import Job
-from app.sources.common import first, get_json, normalize_job
+from app.sources.common import collect_boards, first, get_json, map_jobs, normalize_job, records
 
 
-def fetch_jobs() -> list[Job]:
-    jobs: list[Job] = []
-    for company, slug in getattr(settings, "breezy_companies", ()):
-        try:
-            data = get_json(f"https://{slug}.breezy.hr/json")
-        except Exception:
-            continue
-        items = data if isinstance(data, list) else data.get("positions", []) if isinstance(data, dict) else []
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            loc_obj = item.get("location") if isinstance(item.get("location"), dict) else {}
-            location = str(
-                loc_obj.get("name")
-                or loc_obj.get("city")
-                or item.get("location")
-                or ""
-            )
-            is_remote = bool(loc_obj.get("is_remote")) or "remote" in location.lower()
-            if is_remote and not location:
-                location = "Remote"
-            url = str(first(item, "url", default=f"https://{slug}.breezy.hr/p/{item.get('friendly_id', '')}"))
-            pub_date = str(first(item, "published_date", "creation_date", default=""))
-            desc = str(first(item, "description", default=""))
-            job = normalize_job(
-                source=f"breezy:{slug}",
-                source_id=str(first(item, "id", "friendly_id", default=url)),
-                title=str(first(item, "name", "title", default="")),
-                company=company,
-                location=location,
-                url=url,
-                description=desc,
-                posted_at=pub_date,
-                date_kind="posted" if pub_date else "unknown",
-                remote=is_remote,
-                eligibility=location,
-                description_quality="full" if len(desc) >= 180 else "snippet",
-            )
-            if job:
-                jobs.append(job)
-    return jobs
+def _parse(item, company, slug):
+    location = item.get("location") or {}
+    remote = bool(location.get("is_remote")) if isinstance(location, dict) else False
+    location = str(first(location, "name", "city")) if isinstance(location, dict) else str(location)
+    description = str(item.get("description") or "")
+    return normalize_job(
+        source=f"breezy:{slug}",
+        source_id=first(item, "id", "friendly_id", "url"),
+        title=first(item, "name", "title"),
+        company=company,
+        location=location,
+        url=first(item, "url", default=f"https://{slug}.breezy.hr/p/{item.get('friendly_id', '')}"),
+        description=description,
+        posted_at=first(item, "published_date", "creation_date"),
+        remote=remote or "remote" in location.casefold(),
+        eligibility=location,
+        description_quality="full" if len(description) >= 180 else "summary",
+    )
+
+
+def _read_board(company, slug):
+    data = get_json(f"https://{slug}.breezy.hr/json")
+    return map_jobs(records(data, "positions") if isinstance(data, dict) else records(data), _parse, company, slug)
+
+
+def fetch_jobs():
+    return collect_boards(settings.breezy_companies, _read_board)

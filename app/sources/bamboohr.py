@@ -1,49 +1,47 @@
-from __future__ import annotations
+"""Public BambooHR careers listings."""
 
 from app.config import settings
-from app.models import Job
-from app.sources.common import first, get_json, normalize_job
+from app.sources.common import collect_boards, first, get_json, map_jobs, normalize_job, records
 
 
-def fetch_jobs() -> list[Job]:
-    jobs: list[Job] = []
-    for company, slug in getattr(settings, "bamboohr_companies", ()):
-        try:
-            data = get_json(f"https://{slug}.bamboohr.com/careers/list")
-        except Exception:
-            continue
-        items = data.get("result", []) if isinstance(data, dict) else []
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            job_id = str(first(item, "id", default=""))
-            if not job_id:
-                continue
-            loc_obj = item.get("location") if isinstance(item.get("location"), dict) else {}
-            city = str(loc_obj.get("city") or "")
-            state = str(loc_obj.get("state") or "")
-            country = str(loc_obj.get("country") or "")
-            location = ", ".join(p for p in (city, state, country) if p)
-            is_remote = bool(item.get("isRemote")) or str(item.get("atsLocation", "")).lower() == "remote" or "remote" in location.lower()
-            if is_remote and not location:
-                location = "Remote"
-            url = f"https://{slug}.bamboohr.com/careers/{job_id}"
-            desc = str(first(item, "description", "departmentLabel", default=""))
-            pub_date = str(first(item, "datePosted", "createdDate", default=""))
-            job = normalize_job(
-                source=f"bamboohr:{slug}",
-                source_id=job_id,
-                title=str(first(item, "jobOpeningName", "title", default="")),
-                company=company,
-                location=location,
-                url=url,
-                description=desc,
-                posted_at=pub_date,
-                date_kind="posted" if pub_date else "unknown",
-                remote=is_remote,
-                eligibility=location,
-                description_quality="full" if len(desc) >= 180 else "snippet",
-            )
-            if job:
-                jobs.append(job)
-    return jobs
+def _location(item):
+    location = item.get("location") or {}
+    if isinstance(location, dict):
+        return ", ".join(str(location.get(key)) for key in ("city", "state", "country") if location.get(key))
+    return str(location)
+
+
+def _remote(item, location):
+    return (
+        bool(item.get("isRemote"))
+        or str(item.get("atsLocation", "")).casefold() == "remote"
+        or "remote" in location.casefold()
+    )
+
+
+def _parse(item, company, slug):
+    if not item.get("id"):
+        return None
+    location = _location(item)
+    description = str(first(item, "description", "departmentLabel"))
+    return normalize_job(
+        source=f"bamboohr:{slug}",
+        source_id=item["id"],
+        title=first(item, "jobOpeningName", "title"),
+        company=company,
+        location=location,
+        url=f"https://{slug}.bamboohr.com/careers/{item['id']}",
+        description=description,
+        posted_at=first(item, "datePosted", "createdDate"),
+        remote=_remote(item, location),
+        eligibility=location,
+        description_quality="full" if len(description) >= 180 else "summary",
+    )
+
+
+def _read_board(company, slug):
+    return map_jobs(records(get_json(f"https://{slug}.bamboohr.com/careers/list"), "result"), _parse, company, slug)
+
+
+def fetch_jobs():
+    return collect_boards(settings.bamboohr_companies, _read_board)
