@@ -7,6 +7,7 @@
 | [CONFIGURATION.md](CONFIGURATION.md) | Environment settings, matching filters, source toggles, and search budgets. |
 | [SOURCES.md](SOURCES.md) | Connector coverage, public interfaces, extension contract, and limitations. |
 | [OPERATIONS.md](OPERATIONS.md) | Local/GitHub scheduling, Telegram secrets, state retention, recovery, and upgrades. |
+| [CODING_STANDARDS.md](CODING_STANDARDS.md) | Binding code style, source/evidence contracts, architecture and review checks. |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Installation, offline checks, function limits, and dependency refresh. |
 | [research/](research/README.md) | Dated provider research, verified endpoints, and rejected leads. |
 | [decisions/](decisions/README.md) | Architectural rationale, alternatives, and consequences. |

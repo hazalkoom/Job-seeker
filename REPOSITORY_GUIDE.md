@@ -8,6 +8,7 @@ Names are ownership boundaries, not separate services.
 
 | File | Purpose |
 |---|---|
+| `AGENTS.md` | Binding repository work rules and standard verification. |
 | `README.md` | Product scope, quick start, commands, and documentation links. |
 | `REPOSITORY_GUIDE.md` | This file inventory and ownership map. |
 | `CHANGELOG.md` | Release-level behavior and migration notes. |

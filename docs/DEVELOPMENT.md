@@ -1,5 +1,8 @@
 # Development
 
+Read [the coding standards](CODING_STANDARDS.md), [agent rules](../AGENTS.md),
+and the relevant folder guide before changing implementation.
+
 ```bash
 pip install --require-hashes --only-binary :all: -r requirements/dev.lock
 pytest -q
