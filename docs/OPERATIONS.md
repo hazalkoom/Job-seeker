@@ -19,9 +19,9 @@ need to delete or reset history when upgrading.
 
 ## GitHub Actions
 
-The discovery workflow runs on `main` and can be dispatched manually. Its four daily
-scheduled times are 03:17, 09:17, 15:17, and 21:17 Africa/Cairo. Set the repository
-variable `JOBHUNTER_SCHEDULE_ENABLED=true` to enable the schedule.
+The discovery workflow runs on `main` and can be dispatched manually. Its two daily
+scheduled times are 06:00 and 18:00 Africa/Cairo. Set the repository variable
+`JOBHUNTER_SCHEDULE_ENABLED=true` to enable scheduled runs.
 
 Required repository secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 Optional secret: `SERPAPI_API_KEY`. Source registries are committed public data;
@@ -61,7 +61,7 @@ This cleanup does not change OS timers or remote repository secrets/settings.
 
 ## Source polling budgets
 
-The normal schedule has four cycles/day. Extra manual/dry runs still contact sources
+The normal schedule has two cycles/day. Extra manual/dry runs still contact sources
 and consume their quotas. Disable a provider while repeatedly debugging other work;
 `--dry-run` only disables persistence and delivery, not fetching.
 
