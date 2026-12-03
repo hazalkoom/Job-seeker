@@ -68,3 +68,8 @@ that configuration exists. `python -m jobhunter sources` lists active connectors
 more API credits, including on dry runs. Rotation uses six-hour UTC slots; the Cairo
 workflow schedule is separate. Searches explicitly mentioning Egyptian cities use
 Egypt targeting; worldwide queries do not inherit that restriction.
+
+`ENABLE_FOURDAYWEEK` defaults to true. It performs Egypt-filtered and general remote
+queries, each capped by `SOURCE_MAX_PAGES` (100 records/page), with repeated-page
+termination and cross-query deduplication. Company-wide worldwide flags are not
+job-country evidence. Publication can be delayed by the provider up to 48 hours.

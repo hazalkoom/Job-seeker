@@ -3,6 +3,7 @@
 | File | Coverage |
 |---|---|
 | `test_career_pages.py` | Nested JSON-LD, real employer/date/country preservation, robots restrictions, same-host traversal, page limits, and application/login-link exclusions. |
+| `test_fourdayweek.py` | Job-country precedence, publication semantics, bounded/repeated pagination, duplicate queries and visible provider failures. |
 | `test_google_jobs.py` | Query rotation/budgets, ISO publication-date handling, and preference for employer links. |
 | `test_himalayas.py` | Published versus updated/missing dates, bounded pagination, repeated-page termination, and Egypt filtering. |
 | `test_international.py` | European Tech Opportunities and Nomado24 field mapping, uncertain geography, provider pagination, query/category failures, source registration, and attribution. |

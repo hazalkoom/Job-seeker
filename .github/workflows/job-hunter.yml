@@ -68,6 +68,7 @@ jobs:
       ENABLE_RECRUITEE: ${{ vars.ENABLE_RECRUITEE || 'true' }}
       ENABLE_BAMBOOHR: ${{ vars.ENABLE_BAMBOOHR || 'true' }}
       ENABLE_BREEZY: ${{ vars.ENABLE_BREEZY || 'true' }}
+      ENABLE_FOURDAYWEEK: ${{ vars.ENABLE_FOURDAYWEEK || 'true' }}
       ENABLE_REMOTEOK: ${{ vars.ENABLE_REMOTEOK || 'true' }}
       ENABLE_REMOTIVE: ${{ vars.ENABLE_REMOTIVE || 'true' }}
       ENABLE_HIMALAYAS: ${{ vars.ENABLE_HIMALAYAS || 'true' }}

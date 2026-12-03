@@ -18,6 +18,8 @@ def _safe(value, limit):
 
 
 def _source_credit(source):
+    if source == "fourdayweek":
+        return '<a href="https://4dayweek.io">4dayweek.io</a>'
     if source == "nomado24":
         return '<a href="https://www.nomado24.de">Nomado24</a>'
     return _safe(source, 100)

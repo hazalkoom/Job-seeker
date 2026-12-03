@@ -38,6 +38,7 @@ See [configuration](../../docs/CONFIGURATION.md) for the exact board variables.
 
 | File | What it searches and preserves |
 |---|---|
+| `fourdayweek.py` | Documented v2 API; capped Egypt/general remote queries, full descriptions, original posting dates and versioned job-country allow-lists. |
 | `remoteok.py` | Public RemoteOK JSON feed; skips feed metadata records. |
 | `remotive.py` | One public Remotive catalogue GET per cycle; retains full description, publication date, source URL and candidate restrictions. |
 | `himalayas.py` | Egypt-filtered, bounded keyword searches. Stops repeated pages and retains structured country/timezone restrictions with presence markers. Uses at most three internal workers. |

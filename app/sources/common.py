@@ -129,3 +129,10 @@ def collect_boards(boards, reader):
 
 def unique_jobs(jobs):
     return list({(job.source, job.source_id): job for job in jobs}.values())
+
+
+def required_records(data, key=None):
+    items = data.get(key) if isinstance(data, dict) and key else data if key is None else None
+    if not isinstance(items, list):
+        raise ValueError("Source response must contain a record list")
+    return [item for item in items if isinstance(item, dict)]

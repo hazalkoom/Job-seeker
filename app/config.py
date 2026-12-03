@@ -85,6 +85,7 @@ class Settings:
     career_page_delay: float = max(0, float(os.getenv("CAREER_PAGE_DELAY_SECONDS", "1")))
     allow_regional_emea: bool = _bool("ALLOW_REGIONAL_EMEA", True)
     enable_arbeitnow: bool = _bool("ENABLE_ARBEITNOW", True)
+    enable_fourdayweek: bool = _bool("ENABLE_FOURDAYWEEK", True)
     enable_remoteok: bool = _bool("ENABLE_REMOTEOK", True)
     enable_remotive: bool = _bool("ENABLE_REMOTIVE", True)
     enable_himalayas: bool = _bool("ENABLE_HIMALAYAS", True)
