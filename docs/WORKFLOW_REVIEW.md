@@ -66,3 +66,29 @@ failure with inherited `GIT_DIR=/dev/null`. Synthetic Git subprocesses now disca
 inherited Git controls and ignore system/global configuration. Regression cases cover
 redirected Git directories and injected bare-repository configuration, without changing
 the user's real Git configuration or the development helper's normal Git behavior.
+
+## Final local outcome
+
+Implementation review completed at `f3ae61c`; all 305 tests pass on Python 3.12.8 and
+3.15.2. Full Python 3.12 verification passes Bash syntax, Ruff lint/format, strict
+offline tests, dependency compatibility, harmless CLI smoke checks and actionlint.
+Explicit collection reports 305 tests. Architecture/function-size and local Markdown
+link/folder-inventory guards pass. The branch diff contains no runtime dependency,
+provider membership or eligibility policy changes, credentials or history artifacts. Production
+scheduling and discovery delivery were not used for verification.
+
+The clean exported checkout check established independence from ignored local files
+and preserved Git executable mode. The later test-only Git isolation fix also passes
+under an externally poisoned `GIT_DIR`; user Git configuration is untouched.
+
+Remaining work is deliberately bounded: settings still parse at import time, so
+malformed numeric configuration can prevent `doctor` startup; the career crawler's
+size guard still runs after download rather than enforcing a streaming transport cap.
+Public endpoint availability and historical registry accuracy require separate dated,
+bounded research. Offline tests and local source activation are not online certification.
+No architectural framework, server, browser or new provider was added.
+
+Publication uses the dedicated feature branch after local review. GitHub's normal CI
+workflow can be dispatched against that branch for Python 3.11/3.12 evidence; it is
+separate from the production discovery workflow. GitHub run results and the final
+user-facing report identify the actual published head and remote check outcomes.
