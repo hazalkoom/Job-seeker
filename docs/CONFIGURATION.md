@@ -42,7 +42,8 @@ does not remove these preferences.
 
 `CAREER_PAGES=Company|https://example.com/careers;Other|https://other.example/jobs`
 adds public crawl seeds. `RSS_FEEDS=Label|URL;Label|URL` replaces the built-in feed
-list (Python.org, Real Work From Anywhere, WWR backend/full-stack, Startup Jobs). An empty feed value uses the built-ins; use `ENABLE_RSS_FEEDS=false` to disable.
+list (Python.org, Real Work From Anywhere, WWR backend/full-stack, Startup Jobs).
+An empty feed value uses the built-ins; use `ENABLE_RSS_FEEDS=false` to disable.
 
 ## ATS registry and toggles
 
@@ -53,7 +54,7 @@ listing. Existing entries are preserved during cleanup.
 Additional boards can be supplied as `Company:slug;Company:slug` through
 `GREENHOUSE_BOARDS`, `LEVER_SITES`, `ASHBY_BOARDS`, `WORKABLE_ACCOUNTS`,
 `SMARTRECRUITERS_COMPANIES`, `RECRUITEE_COMPANIES`, `BAMBOOHR_COMPANIES`, and
-`BREEZY_COMPANIES`, and `TEAMTAILOR_COMPANIES`. Environment entries override a duplicate registry slug.
+`BREEZY_COMPANIES`, `TEAMTAILOR_COMPANIES`, and `PINPOINT_BOARDS`. Environment entries override a duplicate registry slug.
 
 Each connector has `ENABLE_<UPPERCASE_MODULE_NAME>`, defaulting to true. Examples:
 `ENABLE_GREENHOUSE=false`, `ENABLE_HN_JOBS=false`, `ENABLE_GOOGLE_JOBS=false`.

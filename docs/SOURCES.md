@@ -26,7 +26,7 @@
 | Hacker News | Monthly hiring-thread comments | Employer links from public hiring posts |
 | Career pages | Bounded HTML/JSON-LD crawl | Configured public websites |
 
-The eight ATS adapters are implemented even when a provider has no shipped registry
+The ten ATS adapters are implemented even when a provider has no shipped registry
 entries. This is connector capability, not a promise of live coverage of every ATS.
 Company boards are configurable, not an automatically maintained internet index.
 
