@@ -11,6 +11,7 @@ third-party endpoint is currently available or that all its remote jobs accept E
 |---|---|
 | `__init__.py` | Explicit `PROVIDERS` registry. `enabled_sources()` checks enable flags and prerequisites, imports enabled adapters, and returns named fetch callables. |
 | `common.py` | GET-only transport, selected HTTP retries, dictionary/list helpers, normalization, malformed-record isolation, board isolation, and within-source deduplication. Re-exports shared HTML cleanup from `app/text.py`. |
+| `feed_xml.py` | Shared validated RSS/Atom entries, namespaced text, alternate links and publication/update date parsing. No network calls. |
 | `structured.py` | Finds schema.org `JobPosting` objects in nested JSON-LD structures, reads addresses, and maps public employer/job metadata into `Job`. It does not resolve remote JSON-LD contexts. |
 | `README.md` | This adapter and helper inventory. |
 
@@ -45,7 +46,7 @@ See [configuration](../../docs/CONFIGURATION.md) for the exact board variables.
 | `european_tech_opportunities.py` | Paged entry-level category metadata. `firstSeenAt` is retained with unverified date semantics, not relabeled as publication. |
 | `nomado24.py` | Paged keyword queries and remote/hybrid metadata. Broad aggregator labels and tags do not become proof of worldwide eligibility. |
 | `google_jobs.py` | Optional SerpAPI Google Jobs searches. Uses query budgets and rotation, parses relative dates, prefers employer links, and marks descriptions as summaries. Requires an API key and can spend credits. |
-| `rss_feeds.py` | Independent RSS/Atom feeds. Prefers alternate links, distinguishes published/updated dates, preserves attribution, and requires explicit remote-location wording before setting eligibility. |
+| `rss_feeds.py` | Independent RSS/Atom feeds. Prefers alternate links, distinguishes published/updated dates, preserves attribution, and requires explicit remote-location wording before setting eligibility. Explicit item regions take precedence over description inference. |
 | `hn_jobs.py` | Public monthly Hacker News hiring-thread comments, with bounded pagination and employer links. Comments remain summary evidence. |
 | `career_pages.py` | Configured public career-site crawling. Uses robots.txt, same-host job-link traversal, depth/page/delay limits, and JSON-LD extraction. The two-megabyte parsing limit is checked after the HTTP response is received. |
 

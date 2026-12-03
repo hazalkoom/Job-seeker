@@ -65,3 +65,34 @@ def test_explicit_worldwide_remote_work_is_preserved(monkeypatch):
 
 def test_feed_label_is_not_presented_as_the_employer(monkeypatch):
     assert _jobs(monkeypatch, "Python developer role")[0].company == "Unknown company"
+
+
+def test_explicit_feed_region_overrides_worldwide_description(monkeypatch, job_factory):
+    from app.matching import classify
+
+    _feeds(monkeypatch, (("Remote feed", "https://example.org/feed"),))
+    xml = RSS.format(description="Junior Python developer. Remote worldwide. 0-1 years of experience.")
+    xml = xml.replace("</item>", "<region>USA Only</region></item>")
+    monkeypatch.setattr(rss_feeds, "get_text", lambda _url: xml)
+    job = rss_feeds.fetch_jobs()[0]
+    assert job.eligibility == "USA Only" and job.location == "USA Only"
+    job.posted_at = job_factory().posted_at
+    assert classify(job)[0] == "reject"
+
+
+def test_explicit_anywhere_feed_region_is_retained(monkeypatch):
+    _feeds(monkeypatch, (("Remote feed", "https://example.org/feed"),))
+    xml = RSS.format(description="Junior Python developer.").replace(
+        "</item>", "<region>Anywhere in the World</region></item>"
+    )
+    monkeypatch.setattr(rss_feeds, "get_text", lambda _url: xml)
+    assert rss_feeds.fetch_jobs()[0].eligibility == "Remote worldwide"
+
+
+def test_html_response_does_not_silently_become_empty_feed(monkeypatch):
+    import pytest
+
+    _feeds(monkeypatch, (("Example", "https://example.org/feed"),))
+    monkeypatch.setattr(rss_feeds, "get_text", lambda _url: "<html><body>Unavailable</body></html>")
+    with pytest.raises(RuntimeError, match="All configured RSS feeds failed"):
+        rss_feeds.fetch_jobs()
