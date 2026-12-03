@@ -11,6 +11,7 @@
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Ordered small-commit plan, acceptance checks and outcome. |
 | [CODING_STANDARDS.md](CODING_STANDARDS.md) | Binding code style, source/evidence contracts, architecture and review checks. |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Installation, offline checks, function limits, and dependency refresh. |
+| [WORKFLOW_REVIEW.md](WORKFLOW_REVIEW.md) | Dated workflow assessment, incremental improvements and verification evidence. |
 | [research/](research/README.md) | Dated provider research, verified endpoints, and rejected leads. |
 | [decisions/](decisions/README.md) | Architectural rationale, alternatives, and consequences. |
 

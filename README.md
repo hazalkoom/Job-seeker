@@ -99,6 +99,8 @@ docs/                Configuration, sources, architecture, and operations
 pip install --require-hashes --only-binary :all: -r requirements/dev.lock
 pytest -q
 python -m ruff check app jobhunter tests
+./dev.sh context
+./dev.sh verify
 ```
 
 Python functions, including test helpers, are limited to 20 physical lines, enforced by an architecture

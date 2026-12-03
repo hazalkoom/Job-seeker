@@ -38,10 +38,9 @@ jobs:
           (cd "$RUNNER_TEMP" && sha256sum --check --ignore-missing checksums.txt)
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
       - name: Validate workflow syntax
-        # Version 1.7.7 predates the schedule timezone key; retain all other checks.
-        run: >-
-          "$RUNNER_TEMP/actionlint"
-          -ignore 'element of "schedule" section must be mapping and must contain one key "cron"'
+        env:
+          ACTIONLINT: ${{ runner.temp }}/actionlint
+        run: ./dev.sh workflows
 
   python:
     name: Python ${{ matrix.python }}
@@ -73,10 +72,8 @@ jobs:
           -r requirements/dev.lock
       - name: Check dependency compatibility
         run: python -m pip check
-      - name: Lint Python
-        run: python -m ruff check app jobhunter tests .github/scripts run_once.py
-      - name: Check formatting
-        run: python -m ruff format --check app jobhunter tests .github/scripts run_once.py
+      - name: Check shell syntax, Python lint and formatting
+        run: ./dev.sh lint
       - name: Collect source, matching, application and contract tests
         run: |
           mkdir -p test-results

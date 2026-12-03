@@ -13,6 +13,7 @@ No real Telegram credentials or live source requests are needed.
 | `test_architecture.py` | Twenty-line function limit across application, entry points, tests, and GitHub helpers; browser/server dependency exclusions; POST ownership; obsolete-module and CV exclusions. |
 | `test_configuration.py` | Ensures all provider flags/prerequisites reach scheduled runs and new public settings have examples and docs. |
 | `test_documentation.py` | Requires folder guides, immediate-file inventories and resolvable local Markdown links; external URLs are never fetched. |
+| `test_dev_tools.py` | Synthetic Git workspaces and fake commands verify context/change summaries, full/focused selection, dotenv isolation and fail-fast offline development checks. |
 | `test_cli.py` | Command dispatch, dry-run intent, exit codes, actionable configuration failures, and rejection of removed submission arguments. |
 | `test_discovery.py` | Source isolation, best-evidence deduplication, dry-run side effects, retries after failed delivery, receipt suppression, alert limits, requalification, and stale-queue starvation regression. |
 | `test_offline.py` | Alternate HTTP clients, urllib, DNS, direct TCP and working MockTransport fixtures. |

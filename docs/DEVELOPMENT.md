@@ -10,6 +10,37 @@ python -m ruff check app jobhunter tests .github/scripts run_once.py
 python -m ruff format --check app jobhunter tests .github/scripts run_once.py
 ```
 
+## Investigation and shared checks
+
+Run `./dev.sh help` for the small development entry point. It changes to the
+repository directory, disables dotenv loading and never searches jobs or sends
+Telegram. It requires Bash, Git, ripgrep and the installed development dependencies.
+
+```bash
+./dev.sh context app/discovery.py app/storage.py
+./dev.sh changes main
+./dev.sh check tests/test_discovery.py -k pending
+./dev.sh check
+./dev.sh verify
+```
+
+`context` reads Git state and outlines imports/definitions with `rg`, without executing
+the inspected modules. It defaults to CLI/discovery/storage and prints the reading
+map. `changes` separates commits since the base's merge point from staged/unstaged
+statistics and untracked names; it does not print diff contents or environment values.
+These summaries guide investigation; inspect full relevant code/diffs before editing.
+
+`check` always checks Bash syntax and Python lint/format. With no arguments it runs
+the complete suite once. With pytest arguments it first runs architecture/documentation
+guards, then passes those arguments unchanged to pytest. `verify` adds `pip check`,
+CLI help/source-list smoke commands and actionlint. It fails at the first failed check;
+it never substitutes a partial suite when a tool is missing. To use executables outside
+PATH: `PYTHON=/path/to/python ACTIONLINT=/path/to/actionlint ./dev.sh verify`.
+
+`./dev.sh lint` and `./dev.sh workflows` are also used by CI. Install the checksum-verified
+actionlint version specified in CI before full local verification; the wrapper applies
+CI's narrow exception for its older validator's schedule-timezone syntax support.
+
 CI runs those checks on Python 3.11 and 3.12 for main-branch pushes and all pull requests.
 Feature branches use PR checks instead of duplicate push/PR matrix runs.
 The stable check names are `Python 3.11`, `Python 3.12`, and `Workflow lint`;

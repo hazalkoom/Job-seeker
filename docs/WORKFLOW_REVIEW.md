@@ -1,0 +1,45 @@
+# Development workflow review — 2026-12-03
+
+Baseline: clean `main` at `b47558e`, 250 passing offline tests on local Python 3.15.2.
+Work proceeds on `chore/agent-development-workflow`. CI supports Python 3.11/3.12.
+
+## Findings and implementation order
+
+1. Verification commands are repeated in documentation and CI. Add a small Bash
+   entry point using existing Git, ripgrep, Ruff, pytest and actionlint. Context and
+   change summaries must not import the application, read secrets or contact sources.
+2. Source reports expose exception class but omit HTTP status; successful/failed
+   source durations are unavailable. CLI local-error logging prints raw exceptions.
+   Add bounded, sanitized diagnostics and opt-in application progress logging while
+   leaving third-party HTTP logging at warning level. Correlate CLI runs with IDs.
+3. Operators cannot inspect configuration readiness and SQLite health together
+   without running a search or assembling commands. Add a read-only, network-free
+   `doctor` command with allow-listed output and missing/corrupt/legacy-state tests.
+4. Telegram retry handling trusts the shape and numeric value of `retry_after`.
+   Malformed retry metadata can abort a run. Preserve the three-attempt/60-second
+   budgets with safe fallback delays and offline regression coverage.
+
+Each item is a separate documented, tested commit. Review the final diff, run the
+full offline/lint/format/workflow checks and push the feature branch after review.
+
+## Architecture retained
+
+Public GET adapters return normalized `Job` values; pure matching qualifies evidence;
+discovery coordinates bounded workers; SQLite owns additive history/receipts; only
+Telegram sends POST requests. There is no service process needing a health endpoint,
+browser, new provider, scheduler framework or dependency-injection rewrite here.
+Existing evidence semantics, alert policy and production schedule remain authoritative.
+
+## Verification approach
+
+Use synthetic Git workspaces and fake executables for development-tool tests,
+mock source failures and clocks for observability, temporary SQLite for diagnostics,
+and synthetic Telegram responses for retries. Never use a live discovery or delivery
+cycle as verification. The final outcome is recorded after implementation.
+
+## Completed increments
+
+- Development helper and shared CI lint: 261 offline tests pass on Python 3.12.8;
+  Ruff lint/format, Bash syntax, dependency compatibility, harmless CLI smoke checks
+  and checksum-verified actionlint 1.7.7 pass. Eleven new helper tests use temporary
+  workspaces and fake Python/actionlint commands; no job search or delivery occurred.
