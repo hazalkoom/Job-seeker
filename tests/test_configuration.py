@@ -1,0 +1,42 @@
+"""Guard configuration contracts that affect scheduled source coverage."""
+
+from importlib import import_module
+from pathlib import Path
+import re
+from app.config import settings
+from app.sources import PROVIDERS
+
+NEW_SETTINGS = (
+    "ENABLE_FOURDAYWEEK",
+    "ENABLE_WORKINGNOMADS",
+    "ENABLE_PINPOINT",
+    "ENABLE_TEAMTAILOR",
+    "PINPOINT_BOARDS",
+    "TEAMTAILOR_COMPANIES",
+)
+
+
+def _workflow_variables():
+    text = Path(".github/workflows/job-hunter.yml").read_text()
+    return set(re.findall(r"^      ([A-Z][A-Z0-9_]+):", text, re.M))
+
+
+def test_every_provider_flag_and_prerequisite_reaches_scheduled_runs():
+    mapped = _workflow_variables()
+    for name, required in PROVIDERS:
+        assert hasattr(settings, f"enable_{name}"), name
+        assert f"ENABLE_{name.upper()}" in mapped, name
+        if required:
+            assert hasattr(settings, required), required
+            assert required.upper() in mapped, required
+
+
+def test_new_public_settings_have_examples_and_configuration_docs():
+    example = Path(".env.example").read_text()
+    guide = Path("docs/CONFIGURATION.md").read_text()
+    assert all(f"{name}=" in example and name in guide for name in NEW_SETTINGS)
+
+
+def test_declared_providers_have_callable_entry_points():
+    for name, _required in PROVIDERS:
+        assert callable(getattr(import_module(f"app.sources.{name}"), "fetch_jobs", None)), name

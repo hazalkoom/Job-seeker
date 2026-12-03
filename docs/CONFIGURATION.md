@@ -17,7 +17,7 @@ loading, which CI and the scheduled workflow use. Never commit credentials.
 | `MAX_REQUIRED_EXPERIENCE_YEARS` | 2 | Mandatory professional-experience ceiling |
 | `MAX_POSTING_AGE_DAYS` | 7 | Freshness window |
 | `REQUIRE_FULL_DESCRIPTION_FOR_MATCH` | true | Snippets/metadata require review |
-| `ALLOW_REGIONAL_EMEA` | true | Accept compatible regional/timezone eligibility |
+| `ALLOW_REGIONAL_EMEA` | true | Accept explicit Egypt-inclusive regional eligibility |
 | `DATABASE_PATH` | root `jobs.sqlite3` | SQLite discovery history |
 
 The role/technology preferences are explicit patterns in `app/matching/rules.py`.
@@ -42,7 +42,8 @@ does not remove these preferences.
 
 `CAREER_PAGES=Company|https://example.com/careers;Other|https://other.example/jobs`
 adds public crawl seeds. `RSS_FEEDS=Label|URL;Label|URL` replaces the built-in feed
-list. An empty feed value uses the built-ins; use `ENABLE_RSS_FEEDS=false` to disable.
+list (Python.org, Real Work From Anywhere, WWR backend/full-stack, Startup Jobs).
+An empty feed value uses the built-ins; use `ENABLE_RSS_FEEDS=false` to disable.
 
 ## ATS registry and toggles
 
@@ -52,8 +53,9 @@ listing. Existing entries are preserved during cleanup.
 
 Additional boards can be supplied as `Company:slug;Company:slug` through
 `GREENHOUSE_BOARDS`, `LEVER_SITES`, `ASHBY_BOARDS`, `WORKABLE_ACCOUNTS`,
-`SMARTRECRUITERS_COMPANIES`, `RECRUITEE_COMPANIES`, `BAMBOOHR_COMPANIES`, and
-`BREEZY_COMPANIES`. Environment entries override a duplicate registry slug.
+`SMARTRECRUITERS_COMPANIES`, `RECRUITEE_COMPANIES`, `BAMBOOHR_COMPANIES`,
+`BREEZY_COMPANIES`, `TEAMTAILOR_COMPANIES`, and `PINPOINT_BOARDS`.
+Environment entries override a duplicate registry slug.
 
 Each connector has `ENABLE_<UPPERCASE_MODULE_NAME>`, defaulting to true. Examples:
 `ENABLE_GREENHOUSE=false`, `ENABLE_HN_JOBS=false`, `ENABLE_GOOGLE_JOBS=false`.
@@ -68,3 +70,23 @@ that configuration exists. `python -m jobhunter sources` lists active connectors
 more API credits, including on dry runs. Rotation uses six-hour UTC slots; the Cairo
 workflow schedule is separate. Searches explicitly mentioning Egyptian cities use
 Egypt targeting; worldwide queries do not inherit that restriction.
+
+## Additional public APIs and employer feeds
+
+`ENABLE_FOURDAYWEEK` defaults to true. It performs Egypt-filtered and general remote
+queries, each capped by `SOURCE_MAX_PAGES` (100 records/page), with repeated-page
+termination and cross-query deduplication. Company-wide worldwide flags are not
+job-country evidence. Publication can be delayed by the provider up to 48 hours.
+
+`ENABLE_WORKINGNOMADS` defaults to true and makes one public-subset GET per cycle.
+It needs no key and does not access premium jobs. Its remote label alone never
+proves worldwide eligibility; provider candidate-location text is retained.
+
+`TEAMTAILOR_COMPANIES` uses `Company:subdomain` pairs and supplements registry rows.
+`ENABLE_TEAMTAILOR` defaults to true. Each board costs one RSS GET per cycle; worksite
+locations remain distinct from explicit candidate-country restrictions.
+
+`PINPOINT_BOARDS` uses `Company:subdomain` pairs and supplements registry rows.
+`ENABLE_PINPOINT` defaults to true. Two GETs fetch JSON metadata and RSS publication
+evidence per tenant. Only exact job-ID joins receive a date; unmatched posts remain
+undated and fail freshness. Pinpoint deadlines are never treated as posting dates.

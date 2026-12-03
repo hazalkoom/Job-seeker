@@ -25,9 +25,9 @@ history and sends new job cards. Failed deliveries stay pending for another run.
 
 ## Search coverage
 
-Nineteen connector types cover eight ATS platforms, seven remote/international job
+Twenty-three connector types cover ten ATS platforms, nine remote/international job
 APIs, Google Jobs, RSS/Atom, Hacker News, and public career pages. The shipped registry
-currently contains 97 company-board entries; entries are search targets, not a claim
+currently contains 109 company-board entries; entries are search targets, not a claim
 that every endpoint is live. No API key is required for the public sources.
 
 Add company boards in `data/ats_companies.csv`, feeds with `RSS_FEEDS`, and websites
@@ -86,6 +86,9 @@ docs/                Configuration, sources, architecture, and operations
 
 ## Documentation and development
 
+- [Complete repository and file guide](REPOSITORY_GUIDE.md)
+- [Documentation index](docs/README.md)
+- [Architecture decisions and rationale](docs/decisions/README.md)
 - [Configuration](docs/CONFIGURATION.md)
 - [Source coverage and extension](docs/SOURCES.md)
 - [Architecture](docs/ARCHITECTURE.md)

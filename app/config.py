@@ -23,6 +23,8 @@ DEFAULT_GOOGLE_JOBS_ROTATING_QUERIES = (
     "junior workflow automation developer",
 )
 DEFAULT_RSS = (
+    ("Python.org Jobs", "https://www.python.org/jobs/feed/rss/"),
+    ("Real Work From Anywhere", "https://www.realworkfromanywhere.com/rss.xml"),
     ("We Work Remotely Backend", "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss"),
     ("We Work Remotely Full Stack", "https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss"),
     ("Startup Jobs", "https://startup.jobs/feeds/jobs?role=engineering&workplace=remote"),
@@ -85,6 +87,8 @@ class Settings:
     career_page_delay: float = max(0, float(os.getenv("CAREER_PAGE_DELAY_SECONDS", "1")))
     allow_regional_emea: bool = _bool("ALLOW_REGIONAL_EMEA", True)
     enable_arbeitnow: bool = _bool("ENABLE_ARBEITNOW", True)
+    enable_workingnomads: bool = _bool("ENABLE_WORKINGNOMADS", True)
+    enable_fourdayweek: bool = _bool("ENABLE_FOURDAYWEEK", True)
     enable_remoteok: bool = _bool("ENABLE_REMOTEOK", True)
     enable_remotive: bool = _bool("ENABLE_REMOTIVE", True)
     enable_himalayas: bool = _bool("ENABLE_HIMALAYAS", True)
@@ -111,6 +115,8 @@ class Settings:
     enable_smartrecruiters: bool = _bool("ENABLE_SMARTRECRUITERS", True)
     enable_recruitee: bool = _bool("ENABLE_RECRUITEE", True)
     enable_bamboohr: bool = _bool("ENABLE_BAMBOOHR", True)
+    enable_pinpoint: bool = _bool("ENABLE_PINPOINT", True)
+    enable_teamtailor: bool = _bool("ENABLE_TEAMTAILOR", True)
     enable_breezy: bool = _bool("ENABLE_BREEZY", True)
     enable_hn_jobs: bool = _bool("ENABLE_HN_JOBS", True)
     enable_career_pages: bool = _bool("ENABLE_CAREER_PAGES", True)
@@ -122,6 +128,8 @@ class Settings:
     smartrecruiters_companies: tuple = _boards("SMARTRECRUITERS_COMPANIES", "smartrecruiters")
     recruitee_companies: tuple = _boards("RECRUITEE_COMPANIES", "recruitee")
     bamboohr_companies: tuple = _boards("BAMBOOHR_COMPANIES", "bamboohr")
+    pinpoint_boards: tuple = _boards("PINPOINT_BOARDS", "pinpoint")
+    teamtailor_companies: tuple = _boards("TEAMTAILOR_COMPANIES", "teamtailor")
     breezy_companies: tuple = _boards("BREEZY_COMPANIES", "breezy")
     career_pages: tuple = _named_urls("CAREER_PAGES")
     rss_feeds: tuple = _named_urls("RSS_FEEDS", DEFAULT_RSS)

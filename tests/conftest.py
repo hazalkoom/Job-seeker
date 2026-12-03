@@ -1,6 +1,7 @@
 """Offline tests must never load local secrets or call real services."""
 
 import os
+import socket
 
 os.environ["JOBHUNTER_ENV_FILE"] = "/dev/null"
 
@@ -12,13 +13,24 @@ from app import storage
 from app.models import Job
 
 
+def _deny_network(*args, **kwargs):
+    raise AssertionError("Live network access is prohibited in tests")
+
+
+async def _deny_async_network(*args, **kwargs):
+    _deny_network(*args, **kwargs)
+
+
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
-    def blocked(*args, **kwargs):
-        raise AssertionError("Live HTTP is prohibited in tests")
-
-    monkeypatch.setattr(httpx, "get", blocked)
-    monkeypatch.setattr(httpx, "post", blocked)
+    for name in ("get", "post"):
+        monkeypatch.setattr(httpx, name, _deny_network)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", _deny_network)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", _deny_async_network)
+    for name in ("getaddrinfo", "create_connection"):
+        monkeypatch.setattr(socket, name, _deny_network)
+    for name in ("connect", "connect_ex"):
+        monkeypatch.setattr(socket.socket, name, _deny_network)
     monkeypatch.delenv("ALLOW_UNSPECIFIED_REMOTE", raising=False)
 
 

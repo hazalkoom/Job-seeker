@@ -374,14 +374,6 @@ REGIONAL_ELIGIBILITY = [
     r"(?<!south )\bafrica\b",
     r"\bnorth africa\b",
     r"\bmiddle east\b",
-    r"\bgcc\b",
-    r"\beu(?:ropean)?\s+(?:and\s+us\s+|or\s+us\s+)?time\s*zones?\b",
-    r"\beuropean\s+(?:working\s+|business\s+)?hours\b",
-    r"\b(?:cet|cest|eet|eest)\b",
-    r"\b(?:utc|gmt)\s*[+±]?\s*[123](?::00)?\b",
-    r"\b(?:utc|gmt)\s*[+-]\s*0?[0-3]\s*(?:to|-|–|and)\s*(?:utc|gmt)?\s*\+\s*[2-9]\b",
-    r"\bcairo\s+(?:time|hours)\b",
-    r"\bnatively remote\b",
 ]
 
 REGIONAL_ELIGIBILITY_CONTEXT = [
@@ -450,9 +442,7 @@ _CANDIDATE_LOCATION_RESTRICTIONS = [
     ),
 ]
 
-RESTRICTED_COUNTRY_TERMS = [
-    r"\b(united states|u\.?s\.?a?\.?|canada|united kingdom|uk|ireland|germany|france|spain|italy|netherlands|poland|india|australia|new zealand|singapore|philippines|brazil|mexico)\b",
-]
+RESTRICTED_COUNTRY_TERMS = [rf"\b{_COUNTRY_OR_REGION}\b"]
 
 US_WORK_RESTRICTIONS = [
     (

@@ -9,18 +9,21 @@ Public GET requests -> normalized Job -> canonical deduplication -> qualificatio
 
 `app/discovery.py` coordinates the flow. Source adapters return `Job` objects and do
 not write to SQLite or Telegram. Each source runs independently in a bounded thread
-pool; Remotive and Himalayas additionally bound their internal searches to three
-workers. A source error is reported by connector and exception type without printing
+pool; Himalayas additionally bounds its internal searches to three
+workers. Remotive uses one catalogue request per cycle. A source error is reported by connector and exception type without printing
 credentials or request URLs.
 
 The shared source transport only issues GET requests. It retries selected temporary
 HTTP errors up to two times. Career crawling obeys robots.txt, visits only the
-configured host, and bounds depth, pages, response size, and request frequency.
+configured host, and bounds depth, pages, and request frequency. Its two-megabyte
+parsing guard runs after receiving the response; it is not a streaming download cap.
 JavaScript rendering, account login, and CAPTCHA handling are outside this service.
 
 Matching lives in `app/matching/`: declarative preferences, date checks, experience
 extraction, location evidence, scoring, and a small orchestration engine. Explicit
-country restrictions take precedence over broad worldwide wording. Himalayas country
+country restrictions take precedence over broad worldwide wording. Versioned explicit
+country lists stay distinct from office locations; GCC/timezone overlap alone does
+not establish permission to hire from Egypt. Himalayas country
 and timezone lists are retained separately from workplace location. A range such as
 1–3 required years is evaluated conservatively using its upper bound. Degree
 requirements alone are not used to reject jobs.

@@ -1,5 +1,8 @@
 # Development
 
+Read [the coding standards](CODING_STANDARDS.md), [agent rules](../AGENTS.md),
+and the relevant folder guide before changing implementation.
+
 ```bash
 pip install --require-hashes --only-binary :all: -r requirements/dev.lock
 pytest -q
@@ -7,11 +10,14 @@ python -m ruff check app jobhunter tests .github/scripts run_once.py
 python -m ruff format --check app jobhunter tests .github/scripts run_once.py
 ```
 
-CI runs those checks on Python 3.11 and 3.12 for pushes and pull requests.
+CI runs those checks on Python 3.11 and 3.12 for main-branch pushes and all pull requests.
+Feature branches use PR checks instead of duplicate push/PR matrix runs.
 The stable check names are `Python 3.11`, `Python 3.12`, and `Workflow lint`;
-workflow syntax is checked with actionlint. JUnit results are retained for seven days. It does not install Chromium or run live
-job searches. Tests isolate dotenv configuration, block live HTTP, and use temporary
-SQLite databases and mocked provider responses.
+workflow syntax is checked with actionlint. JUnit results and the complete collection inventory are retained for seven days. It does not install Chromium or run live
+job searches. Tests isolate dotenv configuration and block HTTPX GET/POST plus in-process DNS/TCP
+connection primitives. Alternate HTTP clients and urllib cannot silently access the
+network; explicit mocked transports remain supported. Tests use temporary SQLite
+databases and synthetic provider responses.
 
 Keep one purpose per module. Sources own provider-specific fetching and parsing;
 matching owns qualification; discovery coordinates; storage owns persistence;
@@ -40,3 +46,21 @@ CI and production install those files with source builds disabled. To refresh th
 uv pip compile requirements.txt --python-version 3.11 --universal --generate-hashes --no-annotate --no-header --no-build -o requirements/runtime.lock
 uv pip compile requirements-dev.txt -c requirements/runtime.lock --python-version 3.11 --universal --generate-hashes --no-annotate --no-header --no-build -o requirements/dev.lock
 ```
+
+## Test collection and CI evidence
+
+Pytest enforces strict configuration and marker validation locally and in CI, and
+unexpectedly passing xfail tests fail the suite. CI explicitly collects `tests/` and
+runs the complete suite once per Python version, including source, matching,
+configuration, registry, folder inventory and local-link regressions. Collection
+output identifies every selected test; JUnit records executed outcomes. Both files
+are uploaded even after a failing test step when available.
+
+```bash
+python -m pytest --collect-only -q tests
+python -m pytest -q tests --durations=10 --junitxml=test-results/junit.xml
+```
+
+No new test dependency is needed. Tests guard default HTTPX transports and common
+in-process DNS/TCP entry points; use explicit fake responses or `httpx.MockTransport`
+when exercising a real HTTP client. Do not enable live network to fix a unit test.

@@ -58,3 +58,26 @@ This cleanup does not change OS timers or remote repository secrets/settings.
   cards, or disable individual sources.
 - Missing a site: add its public feed/ATS board/career URL. Login-only and JavaScript-only
   job pages are outside the current HTML crawler's capabilities.
+
+## Source polling budgets
+
+The normal schedule has four cycles/day. Extra manual/dry runs still contact sources
+and consume their quotas. Disable a provider while repeatedly debugging other work;
+`--dry-run` only disables persistence and delivery, not fetching.
+
+| Source | Base GET budget per cycle, excluding temporary retries |
+|---|---|
+| Remotive | One catalogue request. Its guidance recommends at most four requests/day; manual reruns and retries can exceed this. |
+| 4dayweek | Two queries, each capped by `SOURCE_MAX_PAGES` (default 3), 100 records/page. Repeated pages stop; later-page failures preserve earlier results with a warning. Published API limit is 60 requests/minute/IP. |
+| Working Nomads | One request for the free public subset; no premium data or account access. |
+| Teamtailor | One public RSS request per configured employer tenant. |
+| Pinpoint | Two per tenant: metadata JSON and RSS dates. Unmatched job IDs receive no invented publication date. |
+| Generic RSS | One request per configured feed; five defaults. |
+| Workable | One widget request per board, plus details for relevant fresh listings missing descriptions. |
+
+The new shipped tenants are seven Egyptian Workable employers, three Pinpoint tenants
+and two Teamtailor tenants. Older registry rows remain targets rather than certified
+live coverage. A healthy endpoint may contain only old, senior or ineligible jobs.
+The dated [research ledger](research/README.md) records what was actually verified.
+Never use a production delivery run as a source integration test. Offline fixtures and
+saved public-response parser checks are sufficient for code review.

@@ -9,9 +9,13 @@
 | SmartRecruiters | Paged postings and public detail references | Registered companies |
 | Recruitee | Offers API | Configured companies |
 | BambooHR | Careers listings | Configured companies |
+| Pinpoint | Public JSON metadata plus RSS publication dates | Configured employer boards |
+| Teamtailor | Public RSS with location namespace | Configured company tenants |
 | Breezy | Public positions feed | Configured companies |
+| Working Nomads | Officially linked public JSON subset | Remote roles with listing-level location evidence |
+| 4dayweek | Documented paged v2 API | Egypt and general remote jobs; structured country evidence |
 | RemoteOK | JSON feed | Remote roles |
-| Remotive | Bounded keyword searches | Remote development roles |
+| Remotive | One public catalogue request per cycle | Remote development roles |
 | Himalayas | Egypt-filtered searches | Remote roles with structured restrictions |
 | Jobicy | Cursor-paged feed | Remote roles |
 | Arbeitnow | Paged job-board feed | International roles |
@@ -22,7 +26,7 @@
 | Hacker News | Monthly hiring-thread comments | Employer links from public hiring posts |
 | Career pages | Bounded HTML/JSON-LD crawl | Configured public websites |
 
-The eight ATS adapters are implemented even when a provider has no shipped registry
+The ten ATS adapters are implemented even when a provider has no shipped registry
 entries. This is connector capability, not a promise of live coverage of every ATS.
 Company boards are configurable, not an automatically maintained internet index.
 
@@ -53,3 +57,14 @@ or query while still returning useful results, with a warning on stderr.
 
 Never infer worldwide eligibility merely because a company has global customers or
 a provider calls a role remote. Do not infer a current posting date from scrape time.
+
+Remotive recommends at most four API requests/day and requires source credit plus a
+link to its listing. The adapter uses one catalogue GET per cycle; the four scheduled
+cycles fit that guidance. Retries and extra manual/dry runs count too. Avoid extra
+Remotive-enabled runs; set `ENABLE_REMOTIVE=false` when repeating diagnostics.
+
+Default RSS coverage adds Python.org Jobs and Real Work From Anywhere to the existing
+WWR backend/full-stack and Startup Jobs feeds. Python.org mixes onsite/remote jobs;
+Real Work From Anywhere identifies a remote feed, not universal hiring permission.
+All generic feeds remain summary-quality evidence and preserve item publication dates.
+Set `RSS_FEEDS` to replace defaults or `ENABLE_RSS_FEEDS=false` to disable them.

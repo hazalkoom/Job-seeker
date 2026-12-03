@@ -17,10 +17,16 @@ def _safe(value, limit):
     return escape(str(value or "")[:limit], quote=True)
 
 
+SOURCE_CREDITS = {
+    "nomado24": '<a href="https://www.nomado24.de">Nomado24</a>',
+    "fourdayweek": '<a href="https://4dayweek.io">4dayweek.io</a>',
+    "workingnomads": '<a href="https://www.workingnomads.com">Working Nomads</a>',
+    "remotive": '<a href="https://remotive.com">Remotive</a>',
+}
+
+
 def _source_credit(source):
-    if source == "nomado24":
-        return '<a href="https://www.nomado24.de">Nomado24</a>'
-    return _safe(source, 100)
+    return SOURCE_CREDITS.get(source, _safe(source, 100))
 
 
 def format_message(job, status, score, reasons, concerns):
