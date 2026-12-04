@@ -128,7 +128,6 @@ def _mandatory_term(segment, match):
 
 
 def _supported_alternative(segment, match):
-    unsupported = r"(?:java|spring|php|laravel|golang|\.net|c#|ruby|rails)"
     supported = r"(?:node|python|django|fastapi|express|angular|react)"
     before = segment[:match.start()]
     after = segment[match.end() :]
