@@ -3,7 +3,7 @@
 from importlib import import_module
 from pathlib import Path
 import re
-from app.config import settings
+from app.config import DEFAULT_GOOGLE_JOBS_ROTATING_QUERIES, settings
 from app.sources import PROVIDERS
 
 NEW_SETTINGS = (
@@ -13,6 +13,7 @@ NEW_SETTINGS = (
     "ENABLE_TEAMTAILOR",
     "PINPOINT_BOARDS",
     "TEAMTAILOR_COMPANIES",
+    "MAX_STRETCH_ALERTS_PER_RUN",
 )
 
 
@@ -35,6 +36,14 @@ def test_new_public_settings_have_examples_and_configuration_docs():
     example = Path(".env.example").read_text()
     guide = Path("docs/CONFIGURATION.md").read_text()
     assert all(f"{name}=" in example and name in guide for name in NEW_SETTINGS)
+
+
+def test_stretch_cap_and_frontend_coverage_reach_scheduled_defaults():
+    assert "MAX_STRETCH_ALERTS_PER_RUN" in _workflow_variables()
+    queries = " ".join(DEFAULT_GOOGLE_JOBS_ROTATING_QUERIES).casefold()
+    assert len(DEFAULT_GOOGLE_JOBS_ROTATING_QUERIES) == 8
+    assert "frontend" in queries
+    assert "workflow automation developer" not in queries
 
 
 def test_declared_providers_have_callable_entry_points():

@@ -6,7 +6,13 @@ from app.config import settings
 from app.sources import source_states
 from app.storage import inspect_history
 
-BUDGET_SETTINGS = ("source_workers", "source_max_pages", "request_timeout_seconds", "max_alerts_per_run")
+BUDGET_SETTINGS = (
+    "source_workers",
+    "source_max_pages",
+    "request_timeout_seconds",
+    "max_alerts_per_run",
+    "max_stretch_alerts_per_run",
+)
 
 
 def _dependency_version(name):
