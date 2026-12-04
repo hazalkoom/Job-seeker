@@ -65,9 +65,7 @@ def test_empty_country_and_timezone_lists_stay_uncertain():
 
 
 def test_timezone_overlap_without_egypt_country_permission_stays_uncertain():
-    metadata = _eligibility_metadata(
-        {"locationRestrictions": [], "timezoneRestrictions": ["UTC+2"]}
-    )
+    metadata = _eligibility_metadata({"locationRestrictions": [], "timezoneRestrictions": ["UTC+2"]})
     job = make_job(metadata, "Junior Node.js backend developer. 0-1 years.")
     assert classify(job)[0] == "review"
 
@@ -81,7 +79,9 @@ def test_malformed_himalayas_country_entries_stay_unknown(job_factory, countries
         "timezoneRestrictions": [],
     }
     job = job_factory(
-        location="Remote worldwide", remote=True, workplace_type="remote",
+        location="Remote worldwide",
+        remote=True,
+        workplace_type="remote",
         eligibility="himalayas:v1:" + json.dumps(payload),
     )
     status, _, _, concerns = classify(job)
@@ -239,7 +239,10 @@ def test_timezone_or_gcc_does_not_prove_egypt_eligibility(job_factory, location)
 )
 def test_incidental_worldwide_or_egypt_mentions_do_not_prove_permission(job_factory, location, eligibility):
     job = job_factory(
-        location=location, remote=True, workplace_type="remote", eligibility=eligibility,
+        location=location,
+        remote=True,
+        workplace_type="remote",
+        eligibility=eligibility,
         description="Junior Node.js backend developer. 0-1 years of experience.",
     )
     status, _, _, concerns = classify(job)
@@ -253,7 +256,9 @@ def test_explicit_worldwide_location_label_remains_eligible(job_factory):
 
 
 def test_explicit_worldwide_applicant_permission_remains_eligible(job_factory):
-    job = job_factory(location="Remote", remote=True, workplace_type="remote", eligibility="Open to applicants worldwide")
+    job = job_factory(
+        location="Remote", remote=True, workplace_type="remote", eligibility="Open to applicants worldwide"
+    )
     assert classify(job)[0] == "match"
 
 

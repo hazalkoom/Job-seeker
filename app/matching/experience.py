@@ -101,7 +101,7 @@ def _kind(segment, match):
 
 
 def _sentence_bounds(segment, match):
-    before = list(_SENTENCE_SEPARATOR.finditer(segment[:match.start()]))
+    before = list(_SENTENCE_SEPARATOR.finditer(segment[: match.start()]))
     after = _SENTENCE_SEPARATOR.search(segment, match.end())
     start = before[-1].end() if before else 0
     end = after.start() if after else len(segment)

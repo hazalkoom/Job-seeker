@@ -17,9 +17,7 @@ def test_generic_software_title_requires_web_duties(job_factory):
         title="Junior Software Engineer",
         description="Build web APIs using Python. 0-1 years of experience.",
     )
-    vague = job_factory(
-        title="Junior Software Engineer", description="Use SQL and Linux. 0-1 years of experience."
-    )
+    vague = job_factory(title="Junior Software Engineer", description="Use SQL and Linux. 0-1 years of experience.")
     assert classify(role)[0] != "reject"
     assert classify(vague)[0] == "reject"
 
@@ -183,8 +181,11 @@ def test_rank_orders_core_before_stretch_and_limits_stretch(job_factory):
 def test_rank_applies_total_and_stretch_caps_after_core_priority(job_factory):
     core = job_factory(source_id="core", url="https://example.org/core")
     stretches = [
-        job_factory(source_id=str(index), url=f"https://example.org/stretch/{index}",
-                    description="Junior backend using Python and Django. Requires 2-5 years experience.")
+        job_factory(
+            source_id=str(index),
+            url=f"https://example.org/stretch/{index}",
+            description="Junior backend using Python and Django. Requires 2-5 years experience.",
+        )
         for index in range(6)
     ]
     candidates = [(job, classify(job)) for job in [*stretches, core]]

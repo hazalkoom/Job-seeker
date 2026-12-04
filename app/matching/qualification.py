@@ -58,8 +58,10 @@ def stack_qualifies(family: str, evidence: list[str], gaps: list[str]) -> bool:
         return backend or "NestJS framework gap" in gaps
     if family == "frontend":
         return frontend or "Next.js framework gap" in gaps
-    return (backend and frontend) or (backend and "Next.js framework gap" in gaps) or (
-        frontend and "NestJS framework gap" in gaps
+    return (
+        (backend and frontend)
+        or (backend and "Next.js framework gap" in gaps)
+        or (frontend and "NestJS framework gap" in gaps)
     )
 
 
@@ -129,7 +131,7 @@ def _mandatory_term(segment, match):
 
 def _supported_alternative(segment, match):
     supported = r"(?:node|python|django|fastapi|express|angular|react)"
-    before = segment[:match.start()]
+    before = segment[: match.start()]
     after = segment[match.end() :]
     left = re.search(rf"\b(?:{supported})\b.{{0,30}}\bor\s*$", before, re.I)
     right = re.match(rf"\s*or\b.{{0,30}}\b(?:{supported})\b", after, re.I)

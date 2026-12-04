@@ -19,6 +19,8 @@ _NO_EXPERIENCE = re.compile(
     r"\bexperience\s+(?:is\s+)?not\s+(?:required|necessary|needed)\b",
     re.I,
 )
+
+
 @dataclass
 class Evidence:
     job: Job
@@ -147,15 +149,19 @@ def _preferred_experience_notes(experience):
 
 def _has_permitted_range(mentions, limit):
     return any(
-        m.kind == "required" and m.bounded and m.minimum_years < m.maximum_years
-        and m.minimum_years <= limit and m.maximum_years <= 5
+        m.kind == "required"
+        and m.bounded
+        and m.minimum_years < m.maximum_years
+        and m.minimum_years <= limit
+        and m.maximum_years <= 5
         for m in mentions
     )
 
 
 def _invalid_experience(mentions, limit):
     return [
-        m for m in mentions
+        m
+        for m in mentions
         if m.kind == "required" and (not m.bounded or m.minimum_years > limit or m.maximum_years > 5)
     ]
 
@@ -173,7 +179,8 @@ def experience_tier(title, description):
         return "core"
     mentions = [mention for mention in experience.mentions if mention.kind == "required"]
     bounded = [
-        m for m in mentions
+        m
+        for m in mentions
         if m.bounded and m.minimum_years < m.maximum_years and m.minimum_years <= limit and m.maximum_years <= 5
     ]
     if has(r.MID_LEVEL_TITLE, title):
@@ -191,7 +198,8 @@ def _explicit_no_experience(description):
 
 def _entry_year_evidence(description):
     eligible = [
-        mention for mention in assess_experience(description).mentions
+        mention
+        for mention in assess_experience(description).mentions
         if mention.kind == "required" and mention.bounded and mention.maximum_years <= 1
     ]
     return eligible[0].evidence if eligible else ""

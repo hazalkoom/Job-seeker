@@ -64,8 +64,7 @@ def _valid_himalayas_countries(countries):
     if not isinstance(countries, list):
         return False
     return all(
-        isinstance(country, dict)
-        and any(str(country.get(key) or "").strip() for key in ("alpha2", "name", "slug"))
+        isinstance(country, dict) and any(str(country.get(key) or "").strip() for key in ("alpha2", "name", "slug"))
         for country in countries
     )
 
