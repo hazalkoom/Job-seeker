@@ -3,6 +3,7 @@ import json
 import pytest
 
 from app.matching import classify
+from app.matching.eligibility import assess_location
 from app.models import Job
 from app.sources.himalayas import _eligibility_metadata, _location
 
@@ -49,7 +50,7 @@ def test_country_restrictions_override_generic_worldwide_description():
     assert any("exclude Egypt" in item for item in concerns)
 
 
-def test_empty_country_and_timezone_lists_mean_worldwide():
+def test_empty_country_and_timezone_lists_stay_uncertain():
     metadata = _eligibility_metadata(
         {
             "locationRestrictions": [],
@@ -57,11 +58,36 @@ def test_empty_country_and_timezone_lists_mean_worldwide():
         }
     )
 
-    status, _, reasons, concerns = classify(make_job(metadata))
+    status, _, _, concerns = classify(make_job(metadata, "Junior Node.js backend developer. 0-1 years."))
 
-    assert status == "match"
-    assert any("permit Egypt" in item for item in reasons)
-    assert not concerns
+    assert status == "review"
+    assert any("do not explicitly include Egypt" in item for item in concerns)
+
+
+def test_timezone_overlap_without_egypt_country_permission_stays_uncertain():
+    metadata = _eligibility_metadata(
+        {"locationRestrictions": [], "timezoneRestrictions": ["UTC+2"]}
+    )
+    job = make_job(metadata, "Junior Node.js backend developer. 0-1 years.")
+    assert classify(job)[0] == "review"
+
+
+@pytest.mark.parametrize("countries", [[None], [{}], [{"name": ""}]])
+def test_malformed_himalayas_country_entries_stay_unknown(job_factory, countries):
+    payload = {
+        "locationRestrictionsPresent": True,
+        "timezoneRestrictionsPresent": True,
+        "locationRestrictions": countries,
+        "timezoneRestrictions": [],
+    }
+    job = job_factory(
+        location="Remote worldwide", remote=True, workplace_type="remote",
+        eligibility="himalayas:v1:" + json.dumps(payload),
+    )
+    status, _, _, concerns = classify(job)
+    assert status == "review"
+    assert any("not confirmed" in concern for concern in concerns)
+    assert not any("exclude Egypt" in concern for concern in concerns)
 
 
 def test_egypt_country_and_standard_timezone_are_allowed():
@@ -170,6 +196,14 @@ def test_conflicting_country_statement_goes_to_review():
     assert any("conflicting country eligibility" in item.lower() for item in concerns)
 
 
+def test_malformed_structured_metadata_cannot_hide_foreign_only_restriction():
+    description = "Applicants must be based in Germany. Junior Node.js developer. 0-1 years of experience."
+    job = make_job("himalayas:v1:{malformed}", description)
+    errors, _, _ = assess_location(job, description)
+    assert errors and "Germany" in errors[0]
+    assert classify(job)[0] == "reject"
+
+
 def test_ordinary_foreign_office_mention_does_not_reject_remote_job():
     status, _, _, concerns = classify(
         make_job(
@@ -191,6 +225,41 @@ def test_timezone_or_gcc_does_not_prove_egypt_eligibility(job_factory, location)
     status, _, _, concerns = classify(job)
     assert status == "review"
     assert any("applicants in Egypt" in concern for concern in concerns)
+
+
+@pytest.mark.parametrize(
+    "location,eligibility",
+    [
+        ("Remote; worldwide product users", ""),
+        ("Remote", "Worldwide product users"),
+        ("Remote", "Remote worldwide product usage"),
+        ("Remote; Egypt office", ""),
+        ("Remote", "Company has an Egypt office"),
+    ],
+)
+def test_incidental_worldwide_or_egypt_mentions_do_not_prove_permission(job_factory, location, eligibility):
+    job = job_factory(
+        location=location, remote=True, workplace_type="remote", eligibility=eligibility,
+        description="Junior Node.js backend developer. 0-1 years of experience.",
+    )
+    status, _, _, concerns = classify(job)
+    assert status == "review"
+    assert any("applicants in Egypt" in concern for concern in concerns)
+
+
+def test_explicit_worldwide_location_label_remains_eligible(job_factory):
+    job = job_factory(location="Remote worldwide", remote=True, workplace_type="remote", eligibility="")
+    assert classify(job)[0] == "match"
+
+
+def test_explicit_worldwide_applicant_permission_remains_eligible(job_factory):
+    job = job_factory(location="Remote", remote=True, workplace_type="remote", eligibility="Open to applicants worldwide")
+    assert classify(job)[0] == "match"
+
+
+def test_explicit_egypt_country_permission_remains_eligible(job_factory):
+    job = job_factory(location="Remote", remote=True, workplace_type="remote", eligibility="Egypt")
+    assert classify(job)[0] == "match"
 
 
 @pytest.mark.parametrize("location", ["Remote EMEA", "Remote MENA", "Remote Africa", "Remote Middle East"])
@@ -216,3 +285,25 @@ def test_malformed_country_evidence_stays_uncertain(job_factory, payload):
 def test_unknown_country_metadata_version_stays_uncertain(job_factory):
     job = job_factory(location="Remote worldwide", remote=True, eligibility='countries:v2:["Egypt"]')
     assert classify(job)[0] == "review"
+
+
+def test_plain_candidate_country_exclusion_overrides_cairo_worksite(job_factory):
+    job = job_factory(location="Cairo, Egypt", eligibility="United States")
+    status, _, _, concerns = classify(job)
+    assert status == "reject"
+    assert any("candidate-country restrictions" in item for item in concerns)
+
+
+def test_malformed_candidate_metadata_blocks_local_shortcut(job_factory):
+    job = job_factory(location="Cairo, Egypt", eligibility="countries:v1:broken")
+    status, _, reasons, concerns = classify(job)
+    assert status == "review"
+    assert any("not confirmed" in item for item in concerns)
+    assert not any("Cairo/Giza" in item for item in reasons)
+
+
+def test_conflicting_candidate_eligibility_is_distinct_from_exclusion(job_factory):
+    job = job_factory(location="Cairo, Egypt", eligibility="Applicants must be based in Germany or Egypt")
+    status, _, _, concerns = classify(job)
+    assert status == "review"
+    assert any("Conflicting Egypt eligibility" in item for item in concerns)

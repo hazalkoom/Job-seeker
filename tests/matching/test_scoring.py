@@ -42,10 +42,11 @@ def test_python_fullstack_keeps_the_secondary_frontend_ceiling(job_factory):
     assert classify(job)[1] <= 85
 
 
-def test_technical_support_scores_are_bounded(job_factory):
+def test_standalone_technical_support_is_excluded(job_factory):
     job = job_factory(
         title="Junior Technical Support Engineer",
         description="Junior technical support troubleshooting APIs and SQL on Linux. 0-1 years experience.",
     )
-    status, score, _, _ = classify(job)
-    assert status == "match" and 65 <= score <= 78
+    status, _, _, concerns = classify(job)
+    assert status == "reject"
+    assert any("excluded primary role" in concern for concern in concerns)

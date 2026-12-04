@@ -41,7 +41,7 @@ def _base(tier, skills):
 def _stack(skills):
     node = 16 if "Node.js / Express" in skills else 12 if "TypeScript / JavaScript" in skills else 0
     python = 15 if {"Django", "FastAPI"} & skills else 12 if "Python" in skills else 0
-    frontend = 10 if "Angular" in skills else 5 if "React / Next.js" in skills else 0
+    frontend = 10 if "Angular" in skills else 5 if {"React", "Next.js"} & skills else 0
     bonuses = {
         "SQL / Databases": 6,
         "Docker / Containers & Linux": 4,
@@ -55,8 +55,8 @@ def _stack(skills):
 
 def _ceiling(tier, skills):
     if tier == "fullstack":
-        return 95 if "Angular" in skills else 85 if "React / Next.js" in skills else 100
-    if tier == "frontend" and "React / Next.js" in skills and "Angular" not in skills:
+        return 95 if "Angular" in skills else 85 if {"React", "Next.js"} & skills else 100
+    if tier == "frontend" and {"React", "Next.js"} & skills and "Angular" not in skills:
         return 82
     return {"support": 78, "qa": 85}.get(tier, 100)
 

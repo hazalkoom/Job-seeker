@@ -12,7 +12,7 @@ def job(**overrides):
         company="Example",
         location="Cairo, Egypt",
         url="https://example.com/job",
-        description="Entry-level role working with Node.js, Express and PostgreSQL.",
+        description="Entry-level role working with Node.js, Express and PostgreSQL. 0-1 years of experience.",
         posted_at=datetime.now(timezone.utc).isoformat(),
         remote=False,
         employment_type="Full-time",
@@ -46,7 +46,7 @@ def test_java_junior_role_is_rejected_as_excluded_stack():
         )
     )
     assert status == "reject"
-    assert any("excluded primary stack" in concern.lower() for concern in concerns)
+    assert any("unsupported primary stack" in concern.lower() for concern in concerns)
 
 
 def test_mandatory_spring_boot_experience_rejected():
@@ -63,11 +63,11 @@ def test_mandatory_spring_boot_experience_rejected():
 def test_two_years_experience_is_within_configured_limit():
     status, _, reasons, concerns = classify(
         job(
-            description="Junior role requiring at least 2 years of professional experience with Node.js.",
+            description="Junior role requiring 2 years of professional experience with Node.js.",
         )
     )
     assert status == "match"
-    assert any("within target" in reason for reason in reasons)
+    assert any("Experience evidence" in reason for reason in reasons)
     assert not concerns
 
 
@@ -78,7 +78,7 @@ def test_more_than_two_years_experience_rejected():
         )
     )
     assert status == "reject"
-    assert any("exceeds target" in concern for concern in concerns)
+    assert any("outside the permitted range" in concern for concern in concerns)
 
 
 def test_onsite_outside_cairo_or_mansoura_rejected():
@@ -136,8 +136,8 @@ def test_worldwide_remote_junior_role_passes():
             description="Junior FastAPI developer. Entry-level role.",
         )
     )
-    assert status == "match"
-    assert not concerns
+    assert status == "review"
+    assert any("unstated experience" in concern for concern in concerns)
 
 
 def test_missing_posting_date_rejected_not_assumed_fresh():
@@ -169,11 +169,18 @@ def test_lead_variants_are_rejected():
         "Head of Engineer - Web3/Crypto",
         "Sr. Full-Stack Software Engineer",
         "Software Engineer III",
-        "Mid-level Python Engineer",
         "Founding Engineer (Fullstack)",
     ):
         status, _, _, concerns = classify(job(title=title))
         assert status == "reject", (title, status, concerns)
+
+
+def test_mid_level_title_with_permitted_range_is_stretch_review():
+    status, _, _, concerns = classify(
+        job(title="Mid-level Python Engineer", description="Python developer requiring 2-4 years experience.")
+    )
+    assert status == "review"
+    assert any("Stretch opportunity" in concern for concern in concerns)
 
 
 def test_product_engineer_is_rejected_even_if_description_mentions_target_stack():
@@ -184,7 +191,7 @@ def test_product_engineer_is_rejected_even_if_description_mentions_target_stack(
         )
     )
     assert status == "reject"
-    assert any("outside the target developer roles" in item for item in concerns)
+    assert any("excluded primary role" in item for item in concerns)
 
 
 def test_sales_role_is_rejected_even_if_description_mentions_python():
@@ -204,7 +211,7 @@ def test_non_junior_title_does_not_become_match_from_generic_description_copy():
             description="We build products with Python. Our company supports entry-level talent.",
         )
     )
-    assert status == "review"
+    assert status == "reject"
 
 
 def test_junior_backend_role_still_matches():
@@ -266,5 +273,6 @@ def test_us_work_authorization_preference_is_not_automatically_rejected():
         )
     )
 
-    assert status == "match"
+    assert status == "review"
+    assert any("unstated experience" in concern for concern in concerns)
     assert not any("US work authorization" in concern for concern in concerns)

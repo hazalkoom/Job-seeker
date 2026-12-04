@@ -9,21 +9,24 @@ from app.matching import rules as r
 from app.matching.dates import posting_age
 from app.matching.eligibility import assess_location, explicit_restriction, is_local
 from app.matching.experience import assess_experience
+from app.matching import qualification as q
 from app.matching.scoring import has, score
 
 SOFT = [r"\bnot required\b", r"\bnot mandatory\b", r"\bpreferred\b", r"\boptional\b", r"\bnice to have\b", r"\bbonus\b"]
-SPRING = [
-    r"(?:must|required|mandatory|essential).{0,100}spring\s*boot",
-    r"spring\s*boot.{0,100}(?:required|mandatory|essential|must have)",
-]
-
-
+_NO_EXPERIENCE = re.compile(
+    r"\b(?:no|without|zero)\s+(?:(?:prior|previous|professional|work)\s+)*experience\b"
+    r"(?!\s+(?:with|in|of)\b)|"
+    r"\bexperience\s+(?:is\s+)?not\s+(?:required|necessary|needed)\b",
+    re.I,
+)
 @dataclass
 class Evidence:
     job: Job
     description: str
     body: str
     skills: list[str] = field(default_factory=list)
+    family: str = ""
+    primary_stack: list[str] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
     concerns: list[str] = field(default_factory=list)
 
@@ -36,48 +39,70 @@ def _title_errors(evidence):
     title = evidence.job.title.casefold()
     if not evidence.job.url.startswith(("https://", "http://")):
         return ["Missing valid application URL"]
-    if has(r.EXCLUDED_TITLE, title):
-        return ["Title focuses on an excluded primary stack"] + (
-            ["Existing Spring Boot experience appears mandatory"] if _required(SPRING, evidence.body) else []
-        )
+    return _role_title_errors(evidence, title)
+
+
+def _role_title_errors(evidence, title):
     if has(r.NON_ENGLISH_TITLE, title) or has(r.NON_ENGLISH_BODY, evidence.body):
         return ["Role requires non-English language fluency (e.g. French/German)"]
     if has(r.SENIOR_TITLE, title):
         return ["Senior/lead/manager/architect title"]
-    if has(r.IRRELEVANT_TITLE, title) or not has(r.TARGET_ROLE, title):
+    excluded = r.IRRELEVANT_TITLE + r.QA_TARGET_ROLE + r.SUPPORT_TARGET_ROLE + r.AI_TARGET_ROLE
+    if has(excluded, title):
+        return ["Title is an excluded primary role"]
+    stack_error = _excluded_stack_title_error(evidence, title)
+    if stack_error:
+        return stack_error
+    if not has(r.TARGET_ROLE, title):
         return ["Title is outside the target developer roles"]
+    evidence.family = q.role_family(title, evidence.body)
+    if not evidence.family and evidence.job.description_quality != "full":
+        evidence.family = "software"
+        evidence.concerns.append("Web-development duties are unverified; review the full employer description")
+    elif not evidence.family:
+        return ["Description does not establish relevant web-development duties"]
+    return []
+
+
+def _excluded_stack_title_error(evidence, title):
+    if not has(r.EXCLUDED_TITLE, title):
+        return []
+    unsupported = q.unsupported_required(evidence.body)
+    if unsupported:
+        return [unsupported]
+    if not q.primary_evidence(evidence.description):
+        return ["Title focuses on an unsupported primary stack"]
     return []
 
 
 def is_relevant_title(title):
-    excluded = r.EXCLUDED_TITLE + r.NON_ENGLISH_TITLE + r.SENIOR_TITLE + r.IRRELEVANT_TITLE
+    excluded = r.NON_ENGLISH_TITLE + r.SENIOR_TITLE + r.IRRELEVANT_TITLE + r.QA_TARGET_ROLE
+    excluded += r.SUPPORT_TARGET_ROLE + r.AI_TARGET_ROLE
     return bool(title) and has(r.TARGET_ROLE, title) and not has(excluded, title)
-
-
-def _title_skills(evidence):
-    alternatives = (
-        (r.AI_TARGET_ROLE, "AI workflow / automation development"),
-        (r.QA_TARGET_ROLE, "QA / Testing"),
-        (r.SUPPORT_TARGET_ROLE, "Application & IT Support"),
-    )
-    for patterns, label in alternatives:
-        if has(patterns, evidence.job.title):
-            return [label]
-    if evidence.job.description_quality != "full":
-        evidence.concerns.append("Target technology is unverified; review the full employer description")
-        return ["Software development (title; stack unverified)"]
-    return []
 
 
 def _skills(evidence):
     catalog = {**r.SKILLS, **r.AI_APPLICATION_SKILLS}
-    found = [name for name, patterns in catalog.items() if has(patterns, evidence.body)]
-    return found or _title_skills(evidence)
+    return [name for name, patterns in catalog.items() if has(patterns, evidence.body)]
+
+
+def _stack_errors(evidence):
+    unsupported = q.unsupported_required(evidence.description)
+    if unsupported:
+        return [unsupported]
+    evidence.primary_stack = q.primary_evidence(evidence.description)
+    gaps = q.framework_gaps(evidence.description)
+    if q.stack_qualifies(evidence.family, evidence.primary_stack, gaps):
+        evidence.reasons.append("Matched primary stack: " + ", ".join(evidence.primary_stack or gaps))
+        evidence.concerns.extend(gap + "; review framework experience" for gap in gaps)
+        return []
+    if evidence.job.description_quality != "full":
+        evidence.concerns.append("Target primary stack is unverified; review the full employer description")
+        return []
+    return ["No role-appropriate primary web-development stack evidence"]
 
 
 def _work_errors(evidence):
-    if _required(SPRING, evidence.body):
-        return ["Existing Spring Boot experience appears mandatory"]
     if _required(r.US_WORK_RESTRICTIONS, evidence.body):
         return ["Job requires US work authorization, US residency, or US citizenship"]
     restriction = explicit_restriction(evidence.description)
@@ -95,24 +120,81 @@ def _work_errors(evidence):
 
 def _experience_errors(evidence):
     experience = assess_experience(evidence.description)
-    limit = settings.max_required_experience_years
-    if experience.maximum_required_years is not None and experience.maximum_required_years > limit:
-        return [
-            f"Explicit mandatory experience requirement exceeds target ({experience.maximum_required_years:g} years; maximum configured {limit:g})",
-            "Experience evidence: " + " | ".join(experience.required_evidence[:2]),
-        ]
-    if experience.maximum_preferred_years is not None and experience.maximum_preferred_years > limit:
-        evidence.concerns.append(
-            f"Above-target experience is listed as preferred, not mandatory ({experience.maximum_preferred_years:g} years)"
-        )
-    if experience.maximum_required_years is not None:
-        evidence.reasons.append(
-            f"Experience requirement within target (up to {experience.maximum_required_years:g} year(s)): "
-            + " | ".join(experience.required_evidence[:2])
-        )
+    limit = min(2, settings.max_required_experience_years)
+    if has(r.MID_LEVEL_TITLE, evidence.job.title) and not _has_permitted_range(experience.mentions, limit):
+        return ["Mid-level titles require an explicit permitted bounded experience range"]
+    invalid = _invalid_experience(experience.mentions, limit)
+    if invalid:
+        return _invalid_experience_reasons(invalid)
+    evidence.concerns.extend(_preferred_experience_notes(experience))
+    if _explicit_no_experience(evidence.description):
+        evidence.reasons.append("Experience evidence: no prior professional experience required")
+    elif experience.maximum_required_years is not None:
+        evidence.reasons.extend("Experience evidence: " + item for item in experience.required_evidence[:2])
+    elif _entry_year_evidence(evidence.description):
+        evidence.reasons.append("Experience evidence: " + _entry_year_evidence(evidence.description))
     elif not experience.mentions:
         evidence.reasons.append("No explicit multi-year experience requirement detected")
     return []
+
+
+def _preferred_experience_notes(experience):
+    maximum = experience.maximum_preferred_years
+    if maximum is None or maximum <= 2:
+        return []
+    return [f"Above-target experience is preferred, not mandatory ({maximum:g} years)"]
+
+
+def _has_permitted_range(mentions, limit):
+    return any(
+        m.kind == "required" and m.bounded and m.minimum_years < m.maximum_years
+        and m.minimum_years <= limit and m.maximum_years <= 5
+        for m in mentions
+    )
+
+
+def _invalid_experience(mentions, limit):
+    return [
+        m for m in mentions
+        if m.kind == "required" and (not m.bounded or m.minimum_years > limit or m.maximum_years > 5)
+    ]
+
+
+def _invalid_experience_reasons(mentions):
+    maximum = max(mention.maximum_years for mention in mentions)
+    quote = " | ".join(mention.evidence for mention in mentions[:2])
+    return [f"Mandatory experience requirement is outside the permitted range (up to {maximum:g} years)", quote]
+
+
+def experience_tier(title, description):
+    experience = assess_experience(description)
+    limit = min(2, settings.max_required_experience_years)
+    if _explicit_no_experience(description) or _entry_year_evidence(description):
+        return "core"
+    mentions = [mention for mention in experience.mentions if mention.kind == "required"]
+    bounded = [
+        m for m in mentions
+        if m.bounded and m.minimum_years < m.maximum_years and m.minimum_years <= limit and m.maximum_years <= 5
+    ]
+    if has(r.MID_LEVEL_TITLE, title):
+        return "stretch" if bounded else "reject"
+    if bounded and max(m.maximum_years for m in bounded) > 2:
+        return "stretch"
+    if mentions:
+        return "core"
+    return "review"
+
+
+def _explicit_no_experience(description):
+    return bool(_NO_EXPERIENCE.search(description))
+
+
+def _entry_year_evidence(description):
+    eligible = [
+        mention for mention in assess_experience(description).mentions
+        if mention.kind == "required" and mention.bounded and mention.maximum_years <= 1
+    ]
+    return eligible[0].evidence if eligible else ""
 
 
 def _location_errors(evidence):
@@ -148,16 +230,34 @@ def _quality_notes(evidence):
         evidence.reasons.append("Entry-level wording in title")
     elif has(r.ENTRY, evidence.body):
         evidence.reasons.append("Entry-level wording in description")
+    elif not assess_experience(evidence.description).maximum_required_years:
+        evidence.concerns.append("Junior role has unstated experience requirements; verify the full listing")
     else:
         evidence.concerns.append("Experience level is unclear; verify the full listing")
 
 
 def _decision(evidence):
     _quality_notes(evidence)
-    tools = [name for name, patterns in r.AI_CODING_TOOLS.items() if has(patterns, evidence.body)]
-    if tools:
-        evidence.reasons.append("AI-assisted development tools: " + ", ".join(tools))
+    evidence.reasons.extend(_tool_notes(evidence))
+    value = _decision_score(evidence)
+    evidence.concerns.extend(_priority_concerns(evidence))
     title_entry = has(r.ENTRY, evidence.job.title)
+    status = "review" if evidence.concerns or not title_entry or value < settings.min_match_score else "match"
+    return status, value, evidence.reasons, evidence.concerns
+
+
+def _tool_notes(evidence):
+    tools = _tools(evidence)
+    return ["AI-assisted development tools: " + ", ".join(tools)] if tools else []
+
+
+def _tools(evidence):
+    return [name for name, patterns in r.AI_CODING_TOOLS.items() if has(patterns, evidence.body)]
+
+
+def _decision_score(evidence):
+    title_entry = has(r.ENTRY, evidence.job.title)
+    tools = _tools(evidence)
     value = score(
         evidence.job.title.casefold(),
         evidence.skills,
@@ -167,8 +267,14 @@ def _decision(evidence):
         experience=assess_experience(evidence.description),
         local=is_local(evidence.job),
     )
-    status = "review" if evidence.concerns or not title_entry or value < settings.min_match_score else "match"
-    return status, value, evidence.reasons, evidence.concerns
+    return value
+
+
+def _priority_concerns(evidence):
+    tier = experience_tier(evidence.job.title, evidence.description)
+    if tier == "stretch":
+        return ["Stretch opportunity: permitted wider experience range or mid-level title"]
+    return ["Review: junior role has unstated experience requirements"] if tier == "review" else []
 
 
 def classify(job):
@@ -180,11 +286,13 @@ def classify(job):
     if errors:
         return "reject", 0, [], errors
     evidence.skills = _skills(evidence)
-    if not evidence.skills:
-        return "reject", 0, [], ["No relevant technology or AI-application skill detected"]
-    evidence.reasons.append("Relevant skills: " + ", ".join(evidence.skills))
     for check in (_work_errors, _experience_errors, _location_errors, _freshness_errors):
         errors = check(evidence)
         if errors:
             return "reject", 0, evidence.reasons, evidence.concerns + errors
+    errors = _stack_errors(evidence)
+    if errors:
+        return "reject", 0, evidence.reasons, evidence.concerns + errors
+    if evidence.skills:
+        evidence.reasons.append("Relevant skills: " + ", ".join(evidence.skills))
     return _decision(evidence)

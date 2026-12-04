@@ -14,6 +14,14 @@ def explicit_restriction(description):
     return ""
 
 
+def _required_us_restriction(description):
+    soft = [r"\b(?:preferred|optional|not required|not mandatory|nice to have)\b"]
+    return any(
+        has(r.US_WORK_RESTRICTIONS, segment) and not has(soft, segment)
+        for segment in re.split(r"[.!?;\n]+", description)
+    )
+
+
 def regional_eligibility(location, description):
     if has(r.REGIONAL_ELIGIBILITY, location):
         return True
@@ -52,6 +60,16 @@ def _country_restriction(countries):
     return "blocked", "Himalayas candidate-location restrictions exclude Egypt; allowed countries: " + ", ".join(names)
 
 
+def _valid_himalayas_countries(countries):
+    if not isinstance(countries, list):
+        return False
+    return all(
+        isinstance(country, dict)
+        and any(str(country.get(key) or "").strip() for key in ("alpha2", "name", "slug"))
+        for country in countries
+    )
+
+
 def _offset(value):
     raw = str(value).upper().replace("UTC", "").replace("GMT", "").strip()
     try:
@@ -72,6 +90,24 @@ def _timezone_restriction(timezones):
     return "allowed", "Himalayas structured country/timezone restrictions permit Egypt"
 
 
+def _structured_country_timezone(countries, timezones):
+    country_result = _country_restriction(countries)
+    if country_result:
+        return country_result
+    timezone_result = _timezone_restriction(timezones)
+    if timezone_result[0] != "allowed":
+        return timezone_result
+    if any(_egypt_country(country) for country in countries):
+        return "allowed", "Himalayas candidate-country restrictions permit Egypt"
+    return "unknown", "Himalayas restrictions do not explicitly include Egypt"
+
+
+def _complete_himalayas_fields(payload):
+    if not isinstance(payload, dict):
+        return False
+    return all(payload.get(key) is True for key in ("locationRestrictionsPresent", "timezoneRestrictionsPresent"))
+
+
 def structured_eligibility(value):
     if value.startswith("countries:v1:"):
         return _explicit_country_eligibility(value)
@@ -83,14 +119,14 @@ def structured_eligibility(value):
         payload = json.loads(value.removeprefix("himalayas:v1:"))
     except (ValueError, TypeError):
         return "unknown", "Himalayas country restrictions could not be parsed"
-    if not isinstance(payload, dict) or not all(
-        payload.get(key) for key in ("locationRestrictionsPresent", "timezoneRestrictionsPresent")
-    ):
+    if not _complete_himalayas_fields(payload):
         return "unknown", "Himalayas API did not supply complete country/timezone eligibility fields"
     countries, timezones = payload.get("locationRestrictions"), payload.get("timezoneRestrictions")
-    if not isinstance(countries, list) or not isinstance(timezones, list):
+    if not isinstance(timezones, list):
         return "unknown", "Himalayas eligibility fields are malformed"
-    return _country_restriction(countries) or _timezone_restriction(timezones)
+    if not _valid_himalayas_countries(countries):
+        return "unknown", "Himalayas country restrictions are malformed"
+    return _structured_country_timezone(countries, timezones)
 
 
 def is_local(job):
@@ -112,8 +148,8 @@ def _remote_proof(job, description):
     location = f"{job.location} {job.eligibility}".casefold()
     if _country_list_excludes_egypt(job.eligibility):
         return "blocked", "Source's candidate-country restrictions do not include Egypt"
-    worldwide = has(r.WORLDWIDE_LOCATION_LABELS, location) or has(r.WORLDWIDE_ELIGIBILITY, description)
-    egypt = has(r.EGYPT_ELIGIBILITY + [r"\begypt\b"], location) or has(r.EGYPT_ELIGIBILITY, description)
+    worldwide = _worldwide_permission(job, description)
+    egypt = _egypt_permission(job, description)
     if worldwide or egypt:
         return "allowed", "International remote eligibility mentions worldwide/Egypt"
     if regional_eligibility(location, description) and settings.allow_regional_emea:
@@ -121,10 +157,44 @@ def _remote_proof(job, description):
     return "unknown", "Remote role does not confirm that applicants in Egypt are eligible"
 
 
-def assess_location(job, description):
-    structured = structured_eligibility(job.eligibility)
+def _worldwide_permission(job, description):
+    location_label = has(r.WORLDWIDE_LOCATION_LABELS, job.location)
+    eligibility_label = has(r.WORLDWIDE_LOCATION_LABELS, job.eligibility)
+    eligibility_text = has(r.WORLDWIDE_APPLICANT_ELIGIBILITY, job.eligibility)
+    description_text = has(r.WORLDWIDE_ELIGIBILITY, description)
+    return location_label or eligibility_label or eligibility_text or description_text
+
+
+def _egypt_permission(job, description):
+    exact_country = job.eligibility.strip().casefold() in {"egypt", "eg", "arab republic of egypt"}
+    location_text = has(r.EGYPT_ELIGIBILITY, job.location)
+    eligibility_text = has(r.EGYPT_ELIGIBILITY, job.eligibility)
+    description_text = has(r.EGYPT_ELIGIBILITY, description)
+    return exact_country or location_text or eligibility_text or description_text
+
+
+def _eligibility_precedes_location(job, structured, description):
     if structured and structured[0] == "blocked":
         return [structured[1]], [], []
+    restriction = explicit_restriction(job.eligibility) or explicit_restriction(description)
+    if restriction.startswith("CONFLICT:"):
+        return [], [], ["Conflicting Egypt eligibility: " + restriction.removeprefix("CONFLICT: ")]
+    if restriction:
+        return ["Explicit applicant-location restriction excludes Egypt: " + restriction], [], []
+    if _required_us_restriction(f"{job.eligibility} {description}"):
+        return ["Job requires US work authorization, US residency, or US citizenship"], [], []
+    if _country_list_excludes_egypt(job.eligibility):
+        return ["Source's candidate-country restrictions do not include Egypt"], [], []
+    if structured and structured[0] == "unknown":
+        return [], [], ["Egypt eligibility not confirmed: " + structured[1]]
+    return None
+
+
+def assess_location(job, description):
+    structured = structured_eligibility(job.eligibility)
+    prior = _eligibility_precedes_location(job, structured, description)
+    if prior is not None:
+        return prior
     if is_local(job):
         return [], ["Cairo/Giza/Mansoura/Smart Village location"], []
     if not (job.remote or job.workplace_type == "remote" or has(r.REMOTE_WORDS, job.location)):

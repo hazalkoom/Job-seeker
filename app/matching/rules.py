@@ -4,12 +4,14 @@ import re
 
 
 SKILLS: dict[str, list[str]] = {
-    "Node.js / Express": [r"\bnode(?:\.js|js)\b", r"\bexpress(?:\.js)?\b", r"\bnest(?:\.js|js)\b"],
+    "Node.js / Express": [r"\bnode(?:\.js|js)\b", r"\bexpress(?:\.js)?\b"],
+    "NestJS": [r"\bnest(?:\.js|js)\b"],
     "Django": [r"\bdjango\b"],
     "FastAPI": [r"\bfastapi\b"],
     "Python": [r"\bpython\b"],
     "Angular": [r"\bangular\b"],
-    "React / Next.js": [r"\breact(?:\.js|js)?\b", r"\bnext(?:\.js|js)\b"],
+    "React": [r"\breact(?:\.js|js)?\b"],
+    "Next.js": [r"\bnext(?:\.js|js)\b"],
     "Frontend / Web": [r"\bhtml5?\b", r"\bcss3?\b", r"\btailwind\b"],
     "Docker / Containers & Linux": [
         r"\bdocker\b",
@@ -170,11 +172,15 @@ SENIOR_TITLE = [
     r"\bmanager\b",
     r"\bdirector\b",
     r"\barchitect\b",
+    r"\bfounding\s+engineer\b",
+    r"\b(?:engineer|developer)\s*(?:iii|iv|3|4)\b",
+]
+
+MID_LEVEL_TITLE = [
     r"\bmid[- ]level\b",
     r"\bintermediate\b",
-    r"\bengineer\s*(?:ii|iii|iv|2|3|4)\b",
-    r"\bdeveloper\s*(?:ii|iii|iv|2|3|4)\b",
-    r"\bfounding\s+engineer\b",
+    r"\bengineer\s*(?:ii|2)\b",
+    r"\bdeveloper\s*(?:ii|2)\b",
 ]
 
 AI_TARGET_ROLE = [
@@ -227,9 +233,6 @@ TARGET_ROLE = [
     r"\bapplication\s+(?:developer|engineer)\b",
     r"\b(?:junior|entry[- ]level|graduate|associate|trainee|intern(?:ship)?)\s+(?:developer|engineer|programmer)\b",
     r"\b(?:python|django|fastapi|node(?:\.js|js)?|nestjs|express|angular|react|next(?:\.js|js)?|vue|typescript|javascript)\s+(?:engineer|developer|programmer|backend|back[- ]end|frontend|front[- ]end|full[- ]?stack)\b",
-    *QA_TARGET_ROLE,
-    *SUPPORT_TARGET_ROLE,
-    *AI_TARGET_ROLE,
 ]
 
 EXCLUDED_TITLE = [
@@ -348,12 +351,21 @@ WORLDWIDE_ELIGIBILITY = [
     r"\b(?:all countries|any country)\b.{0,50}\b(?:remote|work|hire|applicants|candidates|employees)\b",
 ]
 
+WORLDWIDE_APPLICANT_ELIGIBILITY = [
+    r"\bremote\s+(?:position|role|job)\b.{0,60}\b(?:available|open|eligible|accepting)\b.{0,40}\b"
+    r"(?:worldwide|anywhere|all countries|any country)\b",
+    r"\b(?:hire|hiring|recruiting)\s+(?:remote\s+)?(?:employees|applicants|candidates|workers)?\s*worldwide\b",
+    r"\b(?:applicants|candidates|employees|workers)\b.{0,60}\b(?:may be based|can be based|can work|may work|accepted|eligible)\b"
+    r".{0,40}\b(?:anywhere|worldwide|in any country)\b",
+    r"\bopen to applicants worldwide\b",
+    r"\b(?:all countries|any country)\b.{0,50}\b(?:remote|work|hire|applicants|candidates|employees)\b",
+]
+
 WORLDWIDE_LOCATION_LABELS = [
-    r"^\s*(?:remote\s*|home\s*based\s*)?(?:worldwide|anywhere|global(?:ly)?)(?:\s*\([^)]*\))?\s*$",
-    r"\b(?:remote|home\s*based)\s*(?:[-–,:]\s*|\s+)(?:worldwide|anywhere|global(?:ly)?)\b",
-    r"\b(?:worldwide|global)\s*remote\b",
-    r"\bworldwide\b",
-    r"\bwork from anywhere(?: in the world)?\b",
+    r"^\s*(?:(?:remote|home\s*based)\s*[-–,:]?\s*)?(?:worldwide|anywhere|global(?:ly)?)"
+    r"(?:\s*\([^)]*\))?\s*$",
+    r"^\s*(?:worldwide|global)\s+remote\s*$",
+    r"^\s*work from anywhere(?: in the world)?\s*$",
 ]
 
 EGYPT_ELIGIBILITY = [
