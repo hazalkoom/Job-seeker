@@ -78,8 +78,13 @@ Required repository secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 Optional secret: `SERPAPI_API_KEY`. Source registries are committed public data;
 additional source variables and crawl/query budgets can be supplied through the
 variables shown in the workflow. All current source toggles, board lists, matching
-thresholds, and search budgets can be set there. The existing `job-hunter-production` environment name is retained to reuse Telegram
-and source secrets. Repository-level secrets also work. Any protection/approval rules
+thresholds, search budgets, and alert limits can be set there.
+`MAX_STRETCH_ALERTS_PER_RUN` defaults to five and accepts 0–5; it stays subordinate to
+the overall alert limit and does not change the normal two-year experience ceiling.
+The Actions summary contains fixed aggregate classifications, candidate/selected tiers,
+deliveries and failures. Missing or malformed reports show as unavailable. The existing
+`job-hunter-production` environment name is retained to reuse Telegram and source
+secrets. Repository-level secrets also work. Any protection/approval rules
 already configured on that environment still apply. Candidate files, browser
 installation, and decryption keys are no longer used.
 
@@ -110,8 +115,8 @@ This cleanup does not change OS timers or remote repository secrets/settings.
   pending without recording a receipt.
 - Source error: check the named source configuration and public endpoint. Tests are
   offline; passing tests do not certify that third-party APIs are currently available.
-- Too many results: lower `MAX_ALERTS_PER_RUN`, raise score thresholds, disable review
-  cards, or disable individual sources.
+- Too many results: lower `MAX_ALERTS_PER_RUN` or `MAX_STRETCH_ALERTS_PER_RUN`, raise
+  score thresholds, disable review cards, or disable individual sources.
 - Missing a site: add its public feed/ATS board/career URL. Login-only and JavaScript-only
   job pages are outside the current HTML crawler's capabilities.
 

@@ -6,6 +6,7 @@ from math import isfinite
 import time
 import httpx
 from app.config import settings
+from app.matching.engine import experience_tier
 
 LOG = logging.getLogger(__name__)
 
@@ -30,16 +31,41 @@ def _source_credit(source):
     return SOURCE_CREDITS.get(source, _safe(source, 100))
 
 
-def format_message(job, status, score, reasons, concerns):
+def _label(job, status, score):
     label = "MATCH" if status == "match" else "REVIEW — verify the notes"
+    if experience_tier(job.title, job.description) == "stretch":
+        label = "STRETCH · " + label
+    return f"<b>{label} · {score}/100</b>"
+
+
+def _highlight_reasons(reasons):
+    prefixes = (
+        "Matched primary stack:",
+        "Experience evidence:",
+        "Cairo/Giza/",
+        "International remote eligibility",
+        "Regional remote eligibility",
+        "Source candidate-country list",
+        "Himalayas structured country/timezone",
+    )
+    return [reason for reason in reasons if reason.startswith(prefixes)]
+
+
+def _other_reasons(reasons):
+    selected = _highlight_reasons(reasons)
+    return [reason for reason in reasons if reason not in selected][:2]
+
+
+def format_message(job, status, score, reasons, concerns):
     lines = [
-        f"<b>{label} · {score}/100</b>",
+        _label(job, status, score),
         f"<b>{_safe(job.title, 160)}</b>",
         f"{_safe(job.company, 100)} · {_safe(job.location, 160)}",
         f"Date: {_safe(job.posted_at or 'unknown', 40)} ({_safe(job.date_kind, 15)})",
         f"Source: {_source_credit(job.source)}",
     ]
-    lines.extend(f"✓ {_safe(reason, 200)}" for reason in reasons[:2])
+    lines.extend(f"✓ {_safe(reason, 200)}" for reason in _highlight_reasons(reasons)[:3])
+    lines.extend(f"✓ {_safe(reason, 200)}" for reason in _other_reasons(reasons))
     lines.extend(f"⚠ {_safe(concern, 240)}" for concern in concerns[:3])
     return "\n".join(lines)
 
