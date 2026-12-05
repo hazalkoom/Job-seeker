@@ -93,7 +93,9 @@ def test_explicit_high_experience_is_rejected_even_in_a_summary():
         )
     )
     assert status == "reject"
-    assert any("mandatory experience requirement exceeds target" in concern.lower() for concern in concerns)
+    assert any(
+        "mandatory experience requirement is outside the permitted range" in concern.lower() for concern in concerns
+    )
 
 
 def test_company_age_is_not_interpreted_as_job_experience():

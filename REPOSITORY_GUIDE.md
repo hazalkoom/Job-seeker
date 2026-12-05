@@ -19,6 +19,7 @@ Names are ownership boundaries, not separate services.
 | `requirements.txt` | Direct runtime dependency constraints. |
 | `requirements-dev.txt` | Development dependency constraints, including runtime inputs. |
 | `run_once.py` | Compatibility entry point delegating to the CLI run command. |
+| `dev.sh` | Offline context/change summaries, focused/full verification and shared workflow lint commands. |
 
 ## Folder ownership
 

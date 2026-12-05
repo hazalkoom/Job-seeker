@@ -10,8 +10,11 @@ Public GET requests -> normalized Job -> canonical deduplication -> qualificatio
 `app/discovery.py` coordinates the flow. Source adapters return `Job` objects and do
 not write to SQLite or Telegram. Each source runs independently in a bounded thread
 pool; Himalayas additionally bounds its internal searches to three
-workers. Remotive uses one catalogue request per cycle. A source error is reported by connector and exception type without printing
-credentials or request URLs.
+workers. Remotive uses one catalogue request per cycle. A source error is reported by
+connector and exception type, plus HTTP status when available, without printing
+exception text, credentials or request URLs. Opt-in progress logs time source execution
+inside each worker with a monotonic clock. CLI runs add a correlation ID and elapsed
+duration to their JSON report; the same ID labels the CLI's log formatter.
 
 The shared source transport only issues GET requests. It retries selected temporary
 HTTP errors up to two times. Career crawling obeys robots.txt, visits only the
@@ -42,9 +45,16 @@ Receipts are recorded after confirmed API acceptance. Ambiguous network/process
 failures can produce duplicate alerts; delivery is not transactional across Telegram
 and SQLite.
 
-The CLI supports `run`, `sources`, and `jobs`. A dry run executes GET-only source
+The CLI supports `run`, `sources`, `jobs` and `doctor`. A dry run executes GET-only source
 searches and returns a preview without persistence or Telegram calls. Python imports
 never start a run. No browser or candidate identity data is required.
+
+`doctor` collects allow-listed configuration presence/budgets and installed package
+versions. It shares source activation decisions with the runtime registry without
+importing adapters. Storage owns its read-only SQLite quick/schema/count checks,
+with a two-second SQL progress budget and one-second lock wait. Missing history is
+reported without creating a database or directory; legacy history is identified
+without migration. Counts contain no listing text, URLs or arbitrary status strings.
 
 Every Python function, including test helpers, is at most 20 physical lines. Source implementations use
 small parsers, page readers, and a shared registry instead of a large application

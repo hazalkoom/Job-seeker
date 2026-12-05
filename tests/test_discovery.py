@@ -1,5 +1,7 @@
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+import logging
+import httpx
 from app import discovery, storage, telegram
 
 
@@ -15,6 +17,42 @@ def test_source_failure_does_not_suppress_other_results(job_factory):
     jobs, counts, errors = discovery.fetch_all([("broken", broken), ("working", lambda: [job_factory()])])
     assert len(jobs) == 1 and counts == {"broken": 0, "working": 1}
     assert errors == [{"source": "broken", "error": "RuntimeError"}]
+
+
+def test_source_http_failure_reports_status_without_request_or_exception_details(caplog):
+    request = httpx.Request("GET", "https://private:secret-marker@example.invalid/feed?key=secret-marker")
+    response = httpx.Response(429, request=request)
+
+    def broken():
+        raise httpx.HTTPStatusError("secret-marker", request=request, response=response)
+
+    jobs, counts, errors = discovery.fetch_all([("fixture", broken)])
+    assert not jobs and counts == {"fixture": 0}
+    assert errors == [{"source": "fixture", "error": "HTTPStatusError", "http_status": 429}]
+    assert "source_failed source=fixture error=HTTPStatusError http_status=429" in caplog.text
+    assert "secret-marker" not in caplog.text and "example.invalid" not in caplog.text
+
+
+def test_source_progress_measures_worker_execution_without_logging_job_content(monkeypatch, caplog, job_factory):
+    clock = iter((10.0, 10.125))
+    monkeypatch.setattr(discovery, "monotonic", lambda: next(clock))
+    caplog.set_level(logging.INFO, logger="app.discovery")
+    discovery.fetch_all([("fixture", lambda: [job_factory(title="private-marker")])])
+    assert "source_finished source=fixture elapsed_seconds=0.125" in caplog.text
+    assert "source_complete source=fixture jobs=1" in caplog.text
+    assert "private-marker" not in caplog.text
+
+
+def test_failed_sources_still_report_execution_time(monkeypatch, caplog):
+    def broken():
+        raise ValueError("private-marker")
+
+    clock = iter((20.0, 20.25))
+    monkeypatch.setattr(discovery, "monotonic", lambda: next(clock))
+    caplog.set_level(logging.INFO, logger="app.discovery")
+    discovery.fetch_all([("fixture", broken)])
+    assert "source_finished source=fixture elapsed_seconds=0.250" in caplog.text
+    assert "private-marker" not in caplog.text
 
 
 def test_url_and_ats_aliases_keep_the_best_description(job_factory):
@@ -56,6 +94,20 @@ def test_failed_delivery_stays_pending_and_is_retried(database, monkeypatch, job
     assert not storage.pending_jobs()
 
 
+def test_malformed_telegram_retry_metadata_reports_failure_and_preserves_pending_history(
+    database, monkeypatch, job_factory
+):
+    monkeypatch.setattr(telegram, "configured", lambda: True)
+    monkeypatch.setattr(discovery, "fetch_all", lambda: ([job_factory()], {"fixture": 1}, []))
+    monkeypatch.setattr(telegram, "_post", lambda _payload: (429, {"parameters": ["invalid"]}))
+    monkeypatch.setattr(telegram.time, "sleep", lambda _seconds: None)
+    report = discovery.run_once()
+    assert report["delivery_failures"] == 1 and report["telegram_messages_sent"] == 0
+    assert len(storage.pending_jobs()) == 1
+    with storage.connection(readonly=True) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM discovery_receipts").fetchone()[0] == 0
+
+
 def test_alert_limit_leaves_unsent_jobs_pending(database, monkeypatch, job_factory):
     sent = []
     _enable_delivery(monkeypatch, sent)
@@ -64,6 +116,40 @@ def test_alert_limit_leaves_unsent_jobs_pending(database, monkeypatch, job_facto
     monkeypatch.setattr(discovery, "fetch_all", lambda: (jobs, {"fixture": 3}, []))
     assert discovery.run_once()["telegram_messages_sent"] == 1
     assert len(storage.pending_jobs()) == 2
+
+
+def test_pending_delivery_reassesses_tier_before_stale_score(database, monkeypatch, job_factory):
+    stretch = job_factory(
+        source_id="stretch",
+        url="https://example.org/stretch",
+        description="Backend Python. Requires 2-5 years experience.",
+    )
+    core = job_factory(source_id="core", url="https://example.org/core")
+    storage.upsert_job(stretch, "match", 100, [], [])
+    storage.upsert_job(core, "review", 1, [], [])
+    monkeypatch.setattr(discovery, "settings", replace(discovery.settings, max_alerts_per_run=1))
+    monkeypatch.setattr(discovery, "fetch_all", lambda: ([], {"fixture": 0}, []))
+    sent = []
+    _enable_delivery(monkeypatch, sent)
+    report = discovery.run_once()
+    assert sent == [core.url]
+    assert report["selected_counts"]["core"] == 1
+
+
+def test_preview_and_delivery_share_selection_order(database, monkeypatch, job_factory):
+    stretch = job_factory(
+        source_id="stretch",
+        url="https://example.org/stretch",
+        description="Junior Python backend. Requires 2-5 years experience.",
+    )
+    core = job_factory(source_id="core", url="https://example.org/core")
+    jobs = [stretch, core]
+    monkeypatch.setattr(discovery, "fetch_all", lambda: (jobs, {"fixture": 2}, []))
+    preview = discovery.run_once(dry_run=True)["preview"]
+    sent = []
+    _enable_delivery(monkeypatch, sent)
+    discovery.run_once()
+    assert [item["url"] for item in preview] == sent
 
 
 def test_pending_job_is_requalified_before_delivery(database, monkeypatch, job_factory):
@@ -104,7 +190,7 @@ def test_sparse_software_listing_is_reviewed_instead_of_discarded(job_factory):
     )
     status, value, _, concerns = classify(job)
     assert status == "review" and value >= 60
-    assert any("technology is unverified" in concern for concern in concerns)
+    assert any("primary stack is unverified" in concern for concern in concerns)
 
 
 def test_structured_country_exclusion_overrides_a_cairo_worksite(job_factory):

@@ -9,7 +9,7 @@ third-party endpoint is currently available or that all its remote jobs accept E
 
 | File | What it does |
 |---|---|
-| `__init__.py` | Explicit `PROVIDERS` registry. `enabled_sources()` checks enable flags and prerequisites, imports enabled adapters, and returns named fetch callables. |
+| `__init__.py` | Explicit `PROVIDERS` registry. `source_states()` reports ready/disabled/unconfigured names and prerequisite setting names without importing adapters or exposing values. `enabled_sources()` uses those same states to import enabled fetch callables. |
 | `common.py` | GET-only transport, selected HTTP retries, dictionary/list helpers, strict response-list validation for new adapters, normalization, malformed-record isolation, board isolation, and within-source deduplication. Re-exports shared HTML cleanup from `app/text.py`. |
 | `feed_xml.py` | Shared validated RSS/Atom entries, namespaced text, alternate links and publication/update date parsing. No network calls. |
 | `structured.py` | Finds schema.org `JobPosting` objects in nested JSON-LD structures, reads addresses, and maps public employer/job metadata into `Job`. It does not resolve remote JSON-LD contexts. |

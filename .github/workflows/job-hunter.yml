@@ -37,6 +37,7 @@ jobs:
       NOTIFY_REVIEW_CANDIDATES: ${{ vars.NOTIFY_REVIEW_CANDIDATES || 'true' }}
       REVIEW_MIN_SCORE: ${{ vars.REVIEW_MIN_SCORE || '60' }}
       MAX_ALERTS_PER_RUN: ${{ vars.MAX_ALERTS_PER_RUN || '30' }}
+      MAX_STRETCH_ALERTS_PER_RUN: ${{ vars.MAX_STRETCH_ALERTS_PER_RUN || '5' }}
       REQUEST_TIMEOUT_SECONDS: ${{ vars.REQUEST_TIMEOUT_SECONDS || '18' }}
       SOURCE_WORKERS: ${{ vars.SOURCE_WORKERS || '4' }}
       SOURCE_MAX_PAGES: ${{ vars.SOURCE_MAX_PAGES || '3' }}
@@ -144,6 +145,9 @@ jobs:
         run: |
           mkdir -p state logs
           python -m jobhunter run > logs/discovery-report.json
+      - name: Summarize discovery counts
+        if: always() && !cancelled()
+        run: python .github/scripts/report_summary.py logs/discovery-report.json
       - name: Validate history before publishing
         id: snapshot
         if: always() && !cancelled() && steps.search.outcome != 'skipped' && hashFiles('state/jobs.sqlite3') != ''

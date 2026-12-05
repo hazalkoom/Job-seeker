@@ -20,7 +20,7 @@ DEFAULT_GOOGLE_JOBS_ROTATING_QUERIES = (
     "junior backend developer remote worldwide",
     "junior Python developer remote EMEA",
     "junior full stack developer remote worldwide",
-    "junior workflow automation developer",
+    "junior frontend developer Egypt",
 )
 DEFAULT_RSS = (
     ("Python.org Jobs", "https://www.python.org/jobs/feed/rss/"),
@@ -79,6 +79,7 @@ class Settings:
     notify_review_candidates: bool = _bool("NOTIFY_REVIEW_CANDIDATES", True)
     review_min_score: int = _integer("REVIEW_MIN_SCORE", 60, 0, 100)
     max_alerts_per_run: int = _integer("MAX_ALERTS_PER_RUN", 30, 1, 100)
+    max_stretch_alerts_per_run: int = _integer("MAX_STRETCH_ALERTS_PER_RUN", 5, 0, 5)
     request_timeout_seconds: float = float(os.getenv("REQUEST_TIMEOUT_SECONDS", "18"))
     source_workers: int = _integer("SOURCE_WORKERS", 4, 1, 8)
     source_max_pages: int = _integer("SOURCE_MAX_PAGES", 3, 1, 10)

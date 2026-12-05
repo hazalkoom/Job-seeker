@@ -24,3 +24,18 @@ and [architecture decisions](docs/decisions/README.md) before changing code.
 
 This file is binding guidance for future agents, not an approval gate. Carry out work
 already authorized by the user. No parallel agents are required by these rules.
+
+## Investigation and verification shortcuts
+
+- Start with `./dev.sh context [specific Python files]` for Git state, reading links
+  and import/symbol outlines; use `rg` for focused call-site exploration.
+- `./dev.sh changes [base]` summarizes committed, staged, unstaged and untracked
+  work separately. Inspect the actual diff before committing only your own files.
+- Use `./dev.sh check tests/test_relevant.py` for lint/format, architecture/document
+  guards and focused tests. `./dev.sh verify` runs the complete local verification.
+  See [development](docs/DEVELOPMENT.md) for executable overrides and prerequisites.
+- Create a dedicated branch before editing; keep coherent conventional commits.
+  Push only after testing and review when authorized. Never infer permission to merge.
+- `run` and `run --dry-run` both contact live providers. Neither is an offline check.
+- `python -m jobhunter doctor` inspects local configuration presence and history
+  without network or migrations. It omits secret values, URLs and job content.

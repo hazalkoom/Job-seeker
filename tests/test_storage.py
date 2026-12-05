@@ -61,3 +61,13 @@ def test_delivered_aliases_do_not_consume_the_pending_limit(database, job_factor
     fresh = job_factory(source_id="fresh", url="https://example.org/jobs/fresh")
     fresh_id, _ = storage.upsert_job(fresh, "match", 80, [], [])
     assert [row["id"] for row in storage.pending_jobs(limit=1)] == [fresh_id]
+
+
+def test_ranked_pending_prefers_better_alias_and_ignores_stored_score(database, job_factory):
+    first = job_factory(url="https://boards.greenhouse.io/acme/jobs/42")
+    better = replace(first, source="later", url="https://job-boards.greenhouse.io/acme/jobs/42")
+    storage.upsert_job(first, "match", 100, [], [])
+    better_id, _ = storage.upsert_job(better, "review", 1, [], [])
+    rank = lambda row: (0 if row["source"] == "later" else 1,)
+    rows = storage.pending_jobs(limit=1, rank=rank)
+    assert [row["id"] for row in rows] == [better_id]

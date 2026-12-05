@@ -2,9 +2,11 @@
 
 from html import escape
 import logging
+from math import isfinite
 import time
 import httpx
 from app.config import settings
+from app.matching.engine import experience_tier
 
 LOG = logging.getLogger(__name__)
 
@@ -29,16 +31,41 @@ def _source_credit(source):
     return SOURCE_CREDITS.get(source, _safe(source, 100))
 
 
-def format_message(job, status, score, reasons, concerns):
+def _label(job, status, score):
     label = "MATCH" if status == "match" else "REVIEW — verify the notes"
+    if experience_tier(job.title, job.description) == "stretch":
+        label = "STRETCH · " + label
+    return f"<b>{label} · {score}/100</b>"
+
+
+def _highlight_reasons(reasons):
+    prefixes = (
+        "Matched primary stack:",
+        "Experience evidence:",
+        "Cairo/Giza/",
+        "International remote eligibility",
+        "Regional remote eligibility",
+        "Source candidate-country list",
+        "Himalayas structured country/timezone",
+    )
+    return [reason for reason in reasons if reason.startswith(prefixes)]
+
+
+def _other_reasons(reasons):
+    selected = _highlight_reasons(reasons)
+    return [reason for reason in reasons if reason not in selected][:2]
+
+
+def format_message(job, status, score, reasons, concerns):
     lines = [
-        f"<b>{label} · {score}/100</b>",
+        _label(job, status, score),
         f"<b>{_safe(job.title, 160)}</b>",
         f"{_safe(job.company, 100)} · {_safe(job.location, 160)}",
         f"Date: {_safe(job.posted_at or 'unknown', 40)} ({_safe(job.date_kind, 15)})",
         f"Source: {_source_credit(job.source)}",
     ]
-    lines.extend(f"✓ {_safe(reason, 200)}" for reason in reasons[:2])
+    lines.extend(f"✓ {_safe(reason, 200)}" for reason in _highlight_reasons(reasons)[:3])
+    lines.extend(f"✓ {_safe(reason, 200)}" for reason in _other_reasons(reasons))
     lines.extend(f"⚠ {_safe(concern, 240)}" for concern in concerns[:3])
     return "\n".join(lines)
 
@@ -65,6 +92,17 @@ def _post(payload):
         return 0, {}
 
 
+def _retry_delay(data, attempt):
+    fallback = 2**attempt
+    parameters = data.get("parameters")
+    retry = parameters.get("retry_after", fallback) if isinstance(parameters, dict) else fallback
+    try:
+        delay = float(retry)
+    except (TypeError, ValueError, OverflowError):
+        return fallback
+    return max(0, min(60, delay)) if isfinite(delay) else fallback
+
+
 def send_message(message, *, url=None):
     if not configured():
         return False
@@ -75,6 +113,7 @@ def send_message(message, *, url=None):
         if status not in {429, 500, 502, 503, 504} or attempt == 2:
             LOG.error("Telegram delivery failed (status %s)", status)
             return False
-        retry = (data.get("parameters") or {}).get("retry_after", 2**attempt)
-        time.sleep(max(0, min(60, float(retry))))
+        delay = _retry_delay(data, attempt)
+        LOG.info("telegram_retry status=%s failed_attempt=%d delay_seconds=%s", status, attempt + 1, delay)
+        time.sleep(delay)
     return False

@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sqlite3
+from time import monotonic
+from typing import Any, Callable
 from app.config import settings
 from app.models import Job
 from app.urls import ats_posting_key, canonical_job_url
@@ -148,20 +150,56 @@ def _pending_rows(database):
     )
 
 
-def pending_jobs(limit=1000, *, eligible=None):
+def _ranked_pending(database, limit, eligible, rank):
+    receipts = {row[0] for row in database.execute("SELECT identity FROM discovery_receipts")}
+    candidates = []
+    for row in _pending_rows(database):
+        item, key = dict(row), identity(row["url"])
+        if key in receipts or eligible is not None and not eligible(item):
+            continue
+        priority = rank(item)
+        if priority is not None:
+            _retain_ranked(candidates, item, key, priority, limit)
+    return [row for _priority, row in candidates]
+
+
+def _retain_ranked(candidates, item, key, priority, limit):
+    for index, (old_priority, old_row) in enumerate(candidates):
+        if identity(old_row["url"]) == key:
+            if old_priority <= priority:
+                return
+            candidates.pop(index)
+            break
+    candidates.append((priority, item))
+    candidates.sort(key=lambda pair: pair[0])
+    del candidates[limit:]
+
+
+def pending_jobs(
+    limit: int = 1000,
+    *,
+    eligible=None,
+    rank: Callable[[dict[str, Any]], tuple | None] | None = None,
+) -> list[dict[str, Any]]:
     if limit <= 0:
         return []
-    candidates = []
     with connection(readonly=True) as database:
-        seen = {row[0] for row in database.execute("SELECT identity FROM discovery_receipts")}
-        for row in _pending_rows(database):
-            key = identity(row["url"])
-            if key in seen or (eligible is not None and not eligible(row)):
-                continue
-            seen.add(key)
-            candidates.append(dict(row))
-            if len(candidates) >= limit:
-                break
+        if rank is not None:
+            return _ranked_pending(database, limit, eligible, rank)
+        return _limited_pending(database, limit, eligible)
+
+
+def _limited_pending(database, limit, eligible):
+    seen = {row[0] for row in database.execute("SELECT identity FROM discovery_receipts")}
+    candidates = []
+    for row in _pending_rows(database):
+        key = identity(row["url"])
+        if key in seen or (eligible is not None and not eligible(row)):
+            continue
+        seen.add(key)
+        candidates.append(dict(row))
+        if len(candidates) >= limit:
+            break
     return candidates
 
 
@@ -179,3 +217,55 @@ def list_jobs(status=None, limit=20):
             dict(row)
             for row in database.execute("SELECT * FROM jobs" + where + " ORDER BY last_seen_at DESC LIMIT ?", values)
         ]
+
+
+def _history_schema(database):
+    tables = {row[0] for row in database.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    columns = _columns(database)
+    if "jobs" not in tables or not {"id", "title", "url"} <= columns:
+        return "incompatible"
+    receipt_columns = {row[1] for row in database.execute("PRAGMA table_info(discovery_receipts)")}
+    if receipt_columns and not {"identity", "delivered_at"} <= receipt_columns:
+        return "incompatible"
+    if not set(COLUMNS) <= columns or "discovery_receipts" not in tables:
+        return "needs_migration"
+    return "ready"
+
+
+def _history_counts(database):
+    by_status = dict(
+        database.execute(
+            "SELECT CASE WHEN status IN ('match','review','reject') THEN status ELSE 'other' END,COUNT(*) FROM jobs GROUP BY 1"
+        )
+    )
+    pending = database.execute(
+        "SELECT COUNT(*) FROM jobs WHERE status IN ('match','review') AND notified_at IS NULL"
+    ).fetchone()[0]
+    return {
+        "jobs": sum(by_status.values()),
+        "by_status": by_status,
+        "pending_rows": pending,
+        "delivery_receipts": database.execute("SELECT COUNT(*) FROM discovery_receipts").fetchone()[0],
+    }
+
+
+def _history_health(database):
+    deadline = monotonic() + 2
+    database.set_progress_handler(lambda: monotonic() >= deadline, 10_000)
+    database.execute("PRAGMA busy_timeout=1000")
+    if database.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok":
+        return {"state": "error", "error": "integrity_check_failed"}
+    state = _history_schema(database)
+    return {"state": state, **_history_counts(database)} if state == "ready" else {"state": state}
+
+
+def inspect_history() -> dict[str, object]:
+    """Inspect local state without creating, migrating or repairing history."""
+    try:
+        Path(settings.database_path).expanduser().stat()
+        with connection(readonly=True) as database:
+            return _history_health(database)
+    except FileNotFoundError:
+        return {"state": "missing"}
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        return {"state": "error", "error": type(exc).__name__}

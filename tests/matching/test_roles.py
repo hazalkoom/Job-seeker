@@ -67,7 +67,7 @@ def test_us_authorization_preference_is_not_treated_as_mandatory():
     assert not any("US work authorization" in concern for concern in concerns)
 
 
-def test_junior_ai_application_developer_is_supported():
+def test_ai_application_specialist_roles_are_excluded():
     status, _, reasons, concerns = classify(
         make_job(
             title="Junior AI Application Developer",
@@ -78,9 +78,9 @@ def test_junior_ai_application_developer_is_supported():
         )
     )
 
-    assert status == "match"
-    assert any("AI / LLM applications" in reason for reason in reasons)
-    assert not concerns
+    assert status == "reject"
+    assert any("excluded primary role" in concern for concern in concerns)
+    assert not reasons
 
 
 def test_ai_coding_assistant_keywords_boost_relevance_without_being_required():

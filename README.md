@@ -40,6 +40,7 @@ interfaces; this is a bounded search system, not an index of the entire internet
 
 ```bash
 python -m jobhunter sources
+python -m jobhunter doctor
 python -m jobhunter run --dry-run
 python -m jobhunter run
 python -m jobhunter jobs --status match --limit 20
@@ -47,6 +48,8 @@ python -m jobhunter jobs --status match --limit 20
 
 `python run_once.py` remains a small compatibility entry point for existing local
 search schedules. All other operations use the CLI above.
+`doctor` checks local configuration presence and history read-only, without contacting
+sources or Telegram. See [operations](docs/OPERATIONS.md) for its states and exit codes.
 
 ## How results work
 
@@ -99,6 +102,8 @@ docs/                Configuration, sources, architecture, and operations
 pip install --require-hashes --only-binary :all: -r requirements/dev.lock
 pytest -q
 python -m ruff check app jobhunter tests
+./dev.sh context
+./dev.sh verify
 ```
 
 Python functions, including test helpers, are limited to 20 physical lines, enforced by an architecture

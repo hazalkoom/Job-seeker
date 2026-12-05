@@ -12,6 +12,57 @@ means the search/delivery cycle completed, 1 means all sources failed or deliver
 failed, and 2 means configuration or local I/O needs attention. Individual source
 failures are included in the JSON report while other sources continue.
 
+CLI run reports include `run_id` and `elapsed_seconds` (monotonic duration). The same
+ID appears in stderr log lines. `source_errors` retains `source` and exception-class
+`error`, with `http_status` for HTTP response failures, such as 403 or 429. Raw
+exception messages and request URLs are deliberately omitted. Local command errors
+name the error class and suggest configuration, filesystem or SQLite checks.
+
+To investigate a real search, use `python -m jobhunter --verbose run --dry-run`.
+This still contacts providers and can spend credits. Verbose application logs show
+each source's worker execution time and result count, including timing on failures;
+they do not enable HTTPX/httpcore request logging. Normal logs remain warning-level.
+JSON stays on stdout and progress/errors go to stderr, so redirecting stdout keeps
+a parseable report. Do not share local environment files or enable HTTP wire logging
+to diagnose a credential-bearing integration.
+
+## Offline local diagnostics
+
+```bash
+python -m jobhunter doctor
+```
+
+`doctor` makes no network requests, sends no messages and never initializes, migrates
+or repairs history. It reports installed Python/runtime package versions, numeric
+worker/page/timeout/alert budgets, and whether each Telegram setting is present.
+Sources are `ready` (enabled with required local configuration), `disabled`, or
+`unconfigured` (missing its named prerequisite). These states do not certify endpoint
+availability, valid credentials or jobs eligible for Egypt. No tokens, chat IDs, API
+keys, board values, request URLs, database path or listing content are returned.
+Missing installed-distribution metadata is reported as an `unknown` version without
+preventing the remaining local checks.
+
+| Database state | Meaning |
+|---|---|
+| `ready` | Quick/schema checks passed; aggregate history and receipt counts are available. |
+| `missing` | No history file; no file or parent directory was created. |
+| `needs_migration` | Recognizable legacy jobs schema; normal additive migration has not been applied by this command. |
+| `incompatible` | Missing/unrecognized jobs or receipt schema; do not reset the ledger to hide this. |
+| `error` | Integrity, access, lock or SQL-budget check failed; only a safe error class/code is returned. |
+
+`pending_rows` is the raw count of unnotified match/review rows, before eligibility,
+receipt/alias deduplication and the alert limit. It is not the next delivery count.
+Unrecognized historical statuses are grouped as `other` rather than printed.
+Exit code 2 flags incompatible/error history; 0 means inspection completed, including
+missing history or credentials. Back up existing history before a repair/migration.
+SQLite work has a two-second progress budget plus a one-second lock wait per query;
+an `OperationalError` can indicate a busy file or exhausted budget, not only corruption.
+
+The command uses normal configuration loading. To isolate repository defaults from
+local dotenv while debugging, use `JOBHUNTER_ENV_FILE=/dev/null`. Settings are still
+parsed at import time, so invalid numeric environment values can prevent CLI startup;
+inspect the named setting against [configuration](CONFIGURATION.md) in that case.
+
 The database remains at the existing root path unless `DATABASE_PATH` is set. Keep
 it between runs to preserve notification receipts. Back up the database before moving
 it. Existing legacy tables stay intact but are not used by this service. There is no
@@ -27,8 +78,13 @@ Required repository secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 Optional secret: `SERPAPI_API_KEY`. Source registries are committed public data;
 additional source variables and crawl/query budgets can be supplied through the
 variables shown in the workflow. All current source toggles, board lists, matching
-thresholds, and search budgets can be set there. The existing `job-hunter-production` environment name is retained to reuse Telegram
-and source secrets. Repository-level secrets also work. Any protection/approval rules
+thresholds, search budgets, and alert limits can be set there.
+`MAX_STRETCH_ALERTS_PER_RUN` defaults to five and accepts 0–5; it stays subordinate to
+the overall alert limit and does not change the normal two-year experience ceiling.
+The Actions summary contains fixed aggregate classifications, candidate/selected tiers,
+deliveries and failures. Missing or malformed reports show as unavailable. The existing
+`job-hunter-production` environment name is retained to reuse Telegram and source
+secrets. Repository-level secrets also work. Any protection/approval rules
 already configured on that environment still apply. Candidate files, browser
 installation, and decryption keys are no longer used.
 
@@ -52,10 +108,15 @@ This cleanup does not change OS timers or remote repository secrets/settings.
   or Egypt eligibility. Expand company-board coverage rather than hiding the evidence.
 - Delivery error: check the bot can post to the chat. Records are not marked delivered
   on a rejected API request and remain eligible for the next run.
+  Temporary HTTP responses get at most three attempts, with delays capped at 60
+  seconds. Missing/malformed/nonfinite retry metadata falls back to one then two
+  seconds; it cannot crash the batch. Verbose retry logs contain status, attempt and
+  delay only. After exhaustion, the run reports a delivery failure and leaves history
+  pending without recording a receipt.
 - Source error: check the named source configuration and public endpoint. Tests are
   offline; passing tests do not certify that third-party APIs are currently available.
-- Too many results: lower `MAX_ALERTS_PER_RUN`, raise score thresholds, disable review
-  cards, or disable individual sources.
+- Too many results: lower `MAX_ALERTS_PER_RUN` or `MAX_STRETCH_ALERTS_PER_RUN`, raise
+  score thresholds, disable review cards, or disable individual sources.
 - Missing a site: add its public feed/ATS board/career URL. Login-only and JavaScript-only
   job pages are outside the current HTML crawler's capabilities.
 

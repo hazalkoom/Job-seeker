@@ -13,8 +13,10 @@ an external repository check; this folder does not change its settings.
 `workflows/job-hunter.yml` runs discovery and Telegram delivery on `main`, manually
 or on the enabled Cairo schedule. It has no push trigger, browser installation,
 candidate documents, or submission steps. Existing `job-hunter-production` environment
-secrets remain usable. Source toggles, company lists, matching filters, and search
-budgets are mapped explicitly from repository/environment variables.
+secrets remain usable. Source toggles, company lists, matching filters, alert limits
+and search budgets are mapped explicitly from repository/environment variables. The
+Actions summary contains fixed aggregate classifications, tiers, delivery counts and
+failures; it does not copy report text or candidate details.
 
 Discovery state comes only from unexpired `job-discovery-state` artifacts belonging
 to this repository's main-branch discovery workflow. Current-run artifacts are usable
