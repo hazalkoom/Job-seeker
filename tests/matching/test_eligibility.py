@@ -4,6 +4,7 @@ import pytest
 
 from app.matching import classify
 from app.matching.eligibility import assess_location
+from app.matching.priority import candidate_tier, select_candidates
 from app.models import Job
 from app.sources.himalayas import _eligibility_metadata, _location
 
@@ -235,6 +236,8 @@ def test_timezone_or_gcc_does_not_prove_egypt_eligibility(job_factory, location)
         ("Remote", "Remote worldwide product usage"),
         ("Remote; Egypt office", ""),
         ("Remote", "Company has an Egypt office"),
+        ("Remote; timezone overlap with EMEA", ""),
+        ("Remote", "Company headquarters in the Middle East"),
     ],
 )
 def test_incidental_worldwide_or_egypt_mentions_do_not_prove_permission(job_factory, location, eligibility):
@@ -271,6 +274,12 @@ def test_explicit_egypt_country_permission_remains_eligible(job_factory):
 def test_actual_egypt_inclusive_regions_remain_eligible(job_factory, location):
     job = job_factory(location=location, remote=True, workplace_type="remote", eligibility="")
     assert classify(job)[0] == "match"
+
+
+def test_explicit_source_applicant_region_is_independent_of_office_location(job_factory):
+    job = job_factory(location="London", remote=True, workplace_type="remote", eligibility="EMEA")
+    assert classify(job)[0] == "match"
+    assert candidate_tier(job, classify(job)) == "core"
 
 
 @pytest.mark.parametrize(
@@ -312,3 +321,46 @@ def test_conflicting_candidate_eligibility_is_distinct_from_exclusion(job_factor
     status, _, _, concerns = classify(job)
     assert status == "review"
     assert any("Conflicting Egypt eligibility" in item for item in concerns)
+
+
+@pytest.mark.parametrize(
+    "context",
+    [
+        "Timezone overlap with EMEA is required.",
+        "We serve customers across Africa in this remote role.",
+        "Our headquarters location is in the Middle East.",
+    ],
+)
+def test_regional_company_or_timezone_context_does_not_permit_egypt(job_factory, context):
+    job = job_factory(
+        location="Remote",
+        remote=True,
+        workplace_type="remote",
+        eligibility="",
+        description="Junior Python backend. 0-1 years of professional experience. " + context,
+    )
+    decision = classify(job)
+    assert decision[0] == "review"
+    assert any("applicants in Egypt" in concern for concern in decision[3])
+    assert candidate_tier(job, decision) == ""
+    assert select_candidates([(job, decision)], 1, 0) == []
+
+
+@pytest.mark.parametrize(
+    "permission",
+    [
+        "We are hiring across EMEA.",
+        "Candidates based in Africa are eligible.",
+        "This role is open to applicants from the Middle East.",
+    ],
+)
+def test_explicit_regional_applicant_permission_remains_eligible(job_factory, permission):
+    job = job_factory(
+        location="Remote",
+        remote=True,
+        workplace_type="remote",
+        eligibility="",
+        description="Junior Python backend. 0-1 years of professional experience. " + permission,
+    )
+    assert classify(job)[0] == "match"
+    assert candidate_tier(job, classify(job)) == "core"

@@ -6,6 +6,8 @@ from app.config import settings
 from app.matching import rules as r
 from app.matching.scoring import has
 
+EGYPT_ALIASES = frozenset({"egypt", "eg", "arab republic of egypt"})
+
 
 def explicit_restriction(description):
     for segment in re.split(r"[\r\n•▪●◦]+|(?<=[.!?;])\s+", description):
@@ -22,11 +24,11 @@ def _required_us_restriction(description):
     )
 
 
-def regional_eligibility(location, description):
-    if has(r.REGIONAL_ELIGIBILITY, location):
-        return True
-    segments = re.split(r"[\r\n•▪●◦]+|(?<=[.!?;])\s+", description)
-    return any(has(r.REGIONAL_ELIGIBILITY, s) and has(r.REGIONAL_ELIGIBILITY_CONTEXT, s) for s in segments)
+def regional_eligibility(location, description, eligibility=""):
+    fields = (location, eligibility)
+    return any(has(r.REGIONAL_LOCATION_LABELS, value) for value in fields) or any(
+        has(r.REGIONAL_APPLICANT_ELIGIBILITY, text) for text in (*fields, description)
+    )
 
 
 def _explicit_country_eligibility(value):
@@ -36,7 +38,7 @@ def _explicit_country_eligibility(value):
         return "unknown", "Source candidate-country list could not be parsed"
     if not isinstance(countries, list) or not countries or not all(isinstance(c, str) and c.strip() for c in countries):
         return "unknown", "Source candidate-country list is missing or malformed"
-    if any(c.strip().casefold() in {"egypt", "eg", "arab republic of egypt"} for c in countries):
+    if any(c.strip().casefold() in EGYPT_ALIASES for c in countries):
         return "allowed", "Source candidate-country list permits Egypt"
     if any(c.strip().casefold() in {"worldwide", "unknown", "anywhere", "global"} for c in countries):
         return "unknown", "Source country labels need manual verification"
@@ -48,7 +50,7 @@ def _egypt_country(country):
         return False
     return (
         str(country.get("alpha2", "")).upper() == "EG"
-        or str(country.get("name", "")).casefold() in {"egypt", "arab republic of egypt"}
+        or str(country.get("name", "")).casefold() in EGYPT_ALIASES
         or str(country.get("slug", "")).casefold() in {"egypt", "arab-republic-of-egypt"}
     )
 
@@ -144,14 +146,13 @@ def _country_list_excludes_egypt(value):
 
 
 def _remote_proof(job, description):
-    location = f"{job.location} {job.eligibility}".casefold()
     if _country_list_excludes_egypt(job.eligibility):
         return "blocked", "Source's candidate-country restrictions do not include Egypt"
     worldwide = _worldwide_permission(job, description)
     egypt = _egypt_permission(job, description)
     if worldwide or egypt:
         return "allowed", "International remote eligibility mentions worldwide/Egypt"
-    if regional_eligibility(location, description) and settings.allow_regional_emea:
+    if regional_eligibility(job.location, description, job.eligibility) and settings.allow_regional_emea:
         return "allowed", "Regional remote eligibility (EMEA/Africa/Middle East) permits Egypt"
     return "unknown", "Remote role does not confirm that applicants in Egypt are eligible"
 
@@ -165,7 +166,7 @@ def _worldwide_permission(job, description):
 
 
 def _egypt_permission(job, description):
-    exact_country = job.eligibility.strip().casefold() in {"egypt", "eg", "arab republic of egypt"}
+    exact_country = job.eligibility.strip().casefold() in EGYPT_ALIASES
     location_text = has(r.EGYPT_ELIGIBILITY, job.location)
     eligibility_text = has(r.EGYPT_ELIGIBILITY, job.eligibility)
     description_text = has(r.EGYPT_ELIGIBILITY, description)

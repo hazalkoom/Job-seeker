@@ -389,23 +389,15 @@ REGIONAL_ELIGIBILITY = [
     r"\bmiddle east\b",
 ]
 
-REGIONAL_ELIGIBILITY_CONTEXT = [
-    r"\bremote(?:ly)?\b",
-    r"\bbased\b",
-    r"\blocated\b",
-    r"\blocation\b",
-    r"\bhiring\b",
-    r"\bhire\b",
-    r"\bcandidates?\b",
-    r"\bapplicants?\b",
-    r"\btime\s*zones?\b",
-    r"\btimezones?\b",
-    r"\boverlap\b",
-    r"\bwork(?:ing)?\s+(?:from|in|within)\b",
-    r"\bopen to\b",
-    r"\beligible\b",
-    r"\bregion\b",
-    r"\bcountries\b",
+_EGYPT_INCLUSIVE_REGION = r"(?:emea|mena|(?:north )?africa|(?:the )?middle east)\b"
+REGIONAL_LOCATION_LABELS = [
+    rf"^\s*(?:remote[\s:;,-]+)?{_EGYPT_INCLUSIVE_REGION}(?:[\s:;,-]+remote)?\s*$",
+]
+REGIONAL_APPLICANT_ELIGIBILITY = [
+    rf"\b(?:hiring|hire|recruiting)\s+(?:in|from|across|within)\s+{_EGYPT_INCLUSIVE_REGION}",
+    rf"\b(?:open|available)\s+to\s+(?:applicants?|candidates?|employees)\s+(?:in|from|across|within)\s+{_EGYPT_INCLUSIVE_REGION}",
+    rf"\b(?:applicants?|candidates?|employees)\s+(?:(?:must|may)\s+be\s+)?(?:(?:based|located|residing)\s+)?(?:in|from|across|within)\s+{_EGYPT_INCLUSIVE_REGION}",
+    rf"\b(?:work(?:ing)? remotely|remote work)\s+(?:from|in|within)\s+{_EGYPT_INCLUSIVE_REGION}",
 ]
 
 _COUNTRY_OR_REGION = (

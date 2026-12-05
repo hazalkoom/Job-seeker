@@ -58,6 +58,12 @@ allow-list. Egypt/EG permits; a nonempty concrete list excluding Egypt blocks. E
 malformed or unsupported versions stay unknown, including for Cairo worksites. Ordinary
 timezone overlap and GCC labels never establish permission to hire from Egypt.
 
+Egypt-inclusive regional proof requires a source region label, checked independently
+in location and eligibility fields, or wording explicitly connecting applicants,
+hiring or remote work to EMEA, MENA, Africa or the Middle East.
+Customer markets, headquarters and timezone overlap remain unknown eligibility,
+including when they appear in source location or eligibility fields.
+
 Plain-text source country/region restrictions use the complete recognized country
 and region catalogue before worldwide prose is considered. Europe, North America
 and Japan-only listings therefore cannot become matches from generic remote text.
