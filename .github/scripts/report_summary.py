@@ -53,9 +53,13 @@ def render_summary(report: object) -> str:
 
 
 def _read_report(path: Path) -> object:
-    if path.stat().st_size > MAX_REPORT_BYTES:
+    workspace = Path.cwd().resolve()
+    report_path = path.resolve(strict=True)
+    if not report_path.is_relative_to(workspace):
+        raise ValueError("report must be inside the workspace")
+    if report_path.stat().st_size > MAX_REPORT_BYTES:
         raise ValueError("report exceeds size limit")
-    with path.open(encoding="utf-8") as stream:
+    with report_path.open(encoding="utf-8") as stream:
         return json.load(stream)
 
 
@@ -65,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         summary = render_summary(_read_report(args.report))
-    except (OSError, UnicodeError, ValueError, json.JSONDecodeError):
+    except (OSError, ValueError, RuntimeError):
         summary = UNAVAILABLE
     destination = os.getenv("GITHUB_STEP_SUMMARY")
     if destination:

@@ -3,7 +3,7 @@
 | File | What it does |
 |---|---|
 | `validate_history.py` | Read-only CLI validation of a SQLite snapshot. `validate(Path)` requires `PRAGMA quick_check` to succeed and both `jobs` and `discovery_receipts` tables to exist. It does not create, migrate, repair, or decrypt databases. |
-| `report_summary.py` | Writes allow-listed classification, tier, delivery and failure counts to the GitHub Actions step summary. Missing, malformed or oversized reports produce a fixed unavailable message; report text, URLs and candidate details are never copied. |
+| `report_summary.py` | Writes allow-listed classification, tier, delivery and failure counts to the GitHub Actions step summary. It reads only reports resolving within the workspace; missing, malformed, outside, oversized, symlink-loop or excessively nested reports produce a fixed unavailable message. Report text, URLs and candidate details are never copied. |
 | `README.md` | This helper-file guide. |
 
 ```bash
