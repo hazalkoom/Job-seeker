@@ -26,6 +26,13 @@ or needs review. A high score never overrides an explicit rejection.
 Backend listings need Node.js/Express or Python/Django/FastAPI evidence; frontend
 listings need Angular, React, or JavaScript/TypeScript with HTML/CSS. Full-stack roles
 need evidence from both sides. Supporting tools alone do not qualify a listing.
+Unsupported stacks in the title require an explicit supported-stack alternative tied
+to the same opening; incidental mentions and alternatives for other teams or projects
+do not qualify it.
+
+Mandatory stack and framework checks preserve dots inside technology names, including
+`.NET` and `Next.js`, while keeping separate mandatory and optional clauses distinct.
+
 Within eligible alerts, bounded wider experience and qualifying mid-level titles are
 stretch tier; junior roles with unstated years remain review tier.
 

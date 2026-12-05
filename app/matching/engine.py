@@ -72,7 +72,8 @@ def _excluded_stack_title_error(evidence, title):
     unsupported = q.unsupported_required(evidence.body)
     if unsupported:
         return [unsupported]
-    if not q.primary_evidence(evidence.description):
+    supported_alternative = q.title_has_supported_alternative(title, evidence.description)
+    if not q.primary_evidence(evidence.description) or not supported_alternative:
         return ["Title focuses on an unsupported primary stack"]
     return []
 

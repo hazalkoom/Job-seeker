@@ -49,6 +49,198 @@ def test_java_junior_role_is_rejected_as_excluded_stack():
     assert any("unsupported primary stack" in concern.lower() for concern in concerns)
 
 
+def test_java_backend_title_is_not_rescued_by_incidental_python_automation(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description="Build Python automation tools. Entry-level role, 0-1 years of experience.",
+    )
+    assert classify(job)[0] == "reject"
+
+
+def test_java_backend_title_allows_explicit_python_alternative(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description="Java or Python backend role using Django APIs. Entry-level, 0-1 years of experience.",
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_explicit_title_alternative_is_not_blocked(job_factory):
+    job = job_factory(
+        title="Junior Java or Python Backend Developer",
+        description="Build web APIs using Python and Django. Entry-level, 0-1 years of experience.",
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_unrelated_supported_alternative_does_not_rescue_java_title(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description=(
+            "Build Python automation tools. PHP or Python is accepted for a separate team. "
+            "Entry-level, 0-1 years of experience."
+        ),
+    )
+    assert classify(job)[0] == "reject"
+
+
+def test_unrelated_rust_alternative_does_not_rescue_kotlin_title(job_factory):
+    job = job_factory(
+        title="Junior Kotlin Backend Developer",
+        description=(
+            "Build Python automation tools. Rust or Python is accepted for a separate team. "
+            "Entry-level, 0-1 years of experience."
+        ),
+    )
+    assert classify(job)[0] == "reject"
+
+
+def test_go_title_allows_explicit_python_alternative(job_factory):
+    job = job_factory(
+        title="Junior Go Backend Developer",
+        description="Go or Python backend role using Python and Django APIs. Entry-level, 0-1 years.",
+    )
+    decision = classify(job)
+    assert decision[0] != "reject", decision
+
+
+def test_asp_net_title_allows_explicit_python_alternative(job_factory):
+    job = job_factory(
+        title="Junior ASP.NET Backend Developer",
+        description="ASP.NET or Python backend role using Python and Django APIs. Entry-level, 0-1 years.",
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_cpp_backend_title_is_rejected_without_supported_alternative(job_factory):
+    job = job_factory(
+        title="Junior C++ Backend Developer",
+        description="Build Python automation tools. Entry-level, 0-1 years of experience.",
+    )
+    assert classify(job)[0] == "reject"
+
+
+def test_cpp_title_allows_explicit_python_alternative(job_factory):
+    job = job_factory(
+        title="Junior C++ Backend Developer",
+        description="C++ or Python backend role using Python and Django. Entry-level, 0-1 years.",
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_swift_title_allows_explicit_python_alternative(job_factory):
+    job = job_factory(
+        title="Junior Swift Backend Developer",
+        description="Swift or Python backend role using Python and Django. Entry-level, 0-1 years.",
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_csharp_title_allows_explicit_python_alternative(job_factory):
+    job = job_factory(
+        title="Junior C# Backend Developer",
+        description="C# or Python backend role using Python and Django. Entry-level, 0-1 years.",
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_go_title_allows_golang_alias_alternative(job_factory):
+    job = job_factory(
+        title="Junior Go Backend Developer",
+        description="Golang or Python backend role using Django APIs. Entry-level, 0-1 years.",
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_separate_team_alternative_does_not_rescue_java_title(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description=(
+            "Java is the primary stack for this opening. Python or Java is accepted for a separate team. "
+            "Entry-level role, 0-1 years."
+        ),
+    )
+    assert classify(job)[0] == "reject"
+
+
+def test_different_project_alternative_does_not_rescue_java_title(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description=(
+            "Java is primary for this opening. Python or Java is accepted for a different project. "
+            "Entry-level role, 0-1 years."
+        ),
+    )
+    assert classify(job)[0] == "reject"
+
+
+def test_company_context_keeps_opening_specific_alternative(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description=(
+            "Our company builds backend services in Java or Python, and this opening can use either. "
+            "Entry-level role, 0-1 years."
+        ),
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_company_wide_team_alternative_does_not_rescue_java_title(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description=(
+            "Java or Python teams exist across the company. This opening is for the Java backend team. "
+            "Entry-level, 0-1 years of experience."
+        ),
+    )
+    assert classify(job)[0] == "reject"
+
+
+def test_company_context_alternative_for_this_opening_is_allowed(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description=(
+            "At our company, backend services can be built in Java or Python for this opening. Entry-level, 0-1 years."
+        ),
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_opening_specific_java_only_statement_blocks_company_alternative(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description=(
+            "Our company backend services may use Java or Python, while this opening can use Java only. "
+            "Entry-level, 0-1 years."
+        ),
+    )
+    assert classify(job)[0] == "reject"
+
+
+def test_experience_only_word_does_not_block_opening_alternative(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description="This opening accepts Java or Python, with only 1 year of experience. Entry-level.",
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_experience_only_word_after_and_does_not_block_alternative(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description="This opening may use Java or Python and has only a 1-year requirement. Entry-level.",
+    )
+    assert classify(job)[0] != "reject"
+
+
+def test_opening_only_clause_overrides_earlier_alternative(job_factory):
+    job = job_factory(
+        title="Junior Java Backend Developer",
+        description=("Java or Python is accepted, but only Java is accepted for this opening. Entry-level, 0-1 years."),
+    )
+    assert classify(job)[0] == "reject"
+
+
 def test_mandatory_spring_boot_experience_rejected():
     status, _, _, concerns = classify(
         job(

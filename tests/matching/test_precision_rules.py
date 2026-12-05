@@ -191,3 +191,24 @@ def test_rank_applies_total_and_stretch_caps_after_core_priority(job_factory):
     candidates = [(job, classify(job)) for job in [*stretches, core]]
     selected = select_candidates(candidates, 3, 1)
     assert [candidate_tier(job, decision) for job, decision in selected] == ["core", "stretch"]
+
+
+def test_mandatory_dotnet_cannot_be_rescued_by_optional_python(job_factory):
+    job = job_factory(
+        title="Junior Backend Developer",
+        description="Must have .NET experience. Python is optional. 0-1 years of professional experience.",
+    )
+    decision = classify(job)
+    assert decision[0] == "reject"
+    assert any("Mandatory unsupported primary stack: .NET" in note for note in decision[3])
+
+
+def test_required_dotted_nextjs_is_a_framework_review(job_factory):
+    job = job_factory(
+        title="Junior Frontend Developer",
+        description="Must have Next.js experience. 0-1 years of professional experience.",
+    )
+    decision = classify(job)
+    assert decision[0] == "review"
+    assert any("Next.js framework gap" in note for note in decision[3])
+    assert candidate_tier(job, decision) == "review"

@@ -248,7 +248,8 @@ EXCLUDED_TITLE = [
     r"\basp\.net\b",
     r"\bruby\b",
     r"\bon\s+rails\b",
-    r"\b(?:c\+\+|rust|elixir|scala|kotlin|swift|objective-c|flutter|android|ios)\s+(?:software\s+)?(?:developer|engineer)\b",
+    r"\bc\+\+(?=\s|$|\))",
+    r"\b(?:rust|elixir|scala|kotlin|swift|objective-c|flutter|android|ios)\b",
 ]
 
 NON_ENGLISH_TITLE = [
