@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sqlite3
 from time import monotonic
+from typing import Any, Callable
 from app.config import settings
 from app.models import Job
 from app.urls import ats_posting_key, canonical_job_url
@@ -149,20 +150,56 @@ def _pending_rows(database):
     )
 
 
-def pending_jobs(limit=1000, *, eligible=None):
+def _ranked_pending(database, limit, eligible, rank):
+    receipts = {row[0] for row in database.execute("SELECT identity FROM discovery_receipts")}
+    candidates = []
+    for row in _pending_rows(database):
+        item, key = dict(row), identity(row["url"])
+        if key in receipts or eligible is not None and not eligible(item):
+            continue
+        priority = rank(item)
+        if priority is not None:
+            _retain_ranked(candidates, item, key, priority, limit)
+    return [row for _priority, row in candidates]
+
+
+def _retain_ranked(candidates, item, key, priority, limit):
+    for index, (old_priority, old_row) in enumerate(candidates):
+        if identity(old_row["url"]) == key:
+            if old_priority <= priority:
+                return
+            candidates.pop(index)
+            break
+    candidates.append((priority, item))
+    candidates.sort(key=lambda pair: pair[0])
+    del candidates[limit:]
+
+
+def pending_jobs(
+    limit: int = 1000,
+    *,
+    eligible=None,
+    rank: Callable[[dict[str, Any]], tuple | None] | None = None,
+) -> list[dict[str, Any]]:
     if limit <= 0:
         return []
-    candidates = []
     with connection(readonly=True) as database:
-        seen = {row[0] for row in database.execute("SELECT identity FROM discovery_receipts")}
-        for row in _pending_rows(database):
-            key = identity(row["url"])
-            if key in seen or (eligible is not None and not eligible(row)):
-                continue
-            seen.add(key)
-            candidates.append(dict(row))
-            if len(candidates) >= limit:
-                break
+        if rank is not None:
+            return _ranked_pending(database, limit, eligible, rank)
+        return _limited_pending(database, limit, eligible)
+
+
+def _limited_pending(database, limit, eligible):
+    seen = {row[0] for row in database.execute("SELECT identity FROM discovery_receipts")}
+    candidates = []
+    for row in _pending_rows(database):
+        key = identity(row["url"])
+        if key in seen or (eligible is not None and not eligible(row)):
+            continue
+        seen.add(key)
+        candidates.append(dict(row))
+        if len(candidates) >= limit:
+            break
     return candidates
 
 

@@ -14,7 +14,13 @@ Adapters produce the shared `Job` value with source identity, original date sema
 description quality, workplace, and candidate restrictions. Pure matching modules
 return reject/match/review decisions with reasons and concerns. Structured restrictions
 outrank generic worldwide text. Missing dates are not replaced by collection time;
-summary text is not promoted to a full description. No model/LLM is needed to classify.
+summary text is not promoted to a full description. Applicant restrictions are checked
+before a local worksite shortcut. Backend, frontend and full-stack listings need
+role-appropriate primary stack evidence; supporting tools cannot qualify a listing
+alone. Unknown or conflicting eligibility remains review-only, while unverified
+stacks and tag-only listings cannot enter an alert batch. Core, review and stretch tiers
+are derived from quoted experience evidence without changing the shared `Job` or
+`classify()` return contract. No model/LLM is needed to classify.
 
 ## Alternatives and consequences
 

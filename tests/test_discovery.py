@@ -118,6 +118,40 @@ def test_alert_limit_leaves_unsent_jobs_pending(database, monkeypatch, job_facto
     assert len(storage.pending_jobs()) == 2
 
 
+def test_pending_delivery_reassesses_tier_before_stale_score(database, monkeypatch, job_factory):
+    stretch = job_factory(
+        source_id="stretch",
+        url="https://example.org/stretch",
+        description="Backend Python. Requires 2-5 years experience.",
+    )
+    core = job_factory(source_id="core", url="https://example.org/core")
+    storage.upsert_job(stretch, "match", 100, [], [])
+    storage.upsert_job(core, "review", 1, [], [])
+    monkeypatch.setattr(discovery, "settings", replace(discovery.settings, max_alerts_per_run=1))
+    monkeypatch.setattr(discovery, "fetch_all", lambda: ([], {"fixture": 0}, []))
+    sent = []
+    _enable_delivery(monkeypatch, sent)
+    report = discovery.run_once()
+    assert sent == [core.url]
+    assert report["selected_counts"]["core"] == 1
+
+
+def test_preview_and_delivery_share_selection_order(database, monkeypatch, job_factory):
+    stretch = job_factory(
+        source_id="stretch",
+        url="https://example.org/stretch",
+        description="Junior Python backend. Requires 2-5 years experience.",
+    )
+    core = job_factory(source_id="core", url="https://example.org/core")
+    jobs = [stretch, core]
+    monkeypatch.setattr(discovery, "fetch_all", lambda: (jobs, {"fixture": 2}, []))
+    preview = discovery.run_once(dry_run=True)["preview"]
+    sent = []
+    _enable_delivery(monkeypatch, sent)
+    discovery.run_once()
+    assert [item["url"] for item in preview] == sent
+
+
 def test_pending_job_is_requalified_before_delivery(database, monkeypatch, job_factory):
     old = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
     storage.upsert_job(job_factory(posted_at=old), "match", 90, [], [])
@@ -156,7 +190,7 @@ def test_sparse_software_listing_is_reviewed_instead_of_discarded(job_factory):
     )
     status, value, _, concerns = classify(job)
     assert status == "review" and value >= 60
-    assert any("technology is unverified" in concern for concern in concerns)
+    assert any("primary stack is unverified" in concern for concern in concerns)
 
 
 def test_structured_country_exclusion_overrides_a_cairo_worksite(job_factory):

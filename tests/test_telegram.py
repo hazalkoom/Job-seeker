@@ -17,6 +17,19 @@ def test_job_card_escapes_html_and_labels_uncertainty(job_factory):
     assert "REVIEW" in card and "Verify country eligibility" in card
 
 
+def test_stretch_card_shows_stack_and_actual_experience_evidence(job_factory):
+    job = job_factory(description="Junior backend using Python and Django. Requires 2-5 years experience.")
+    reasons = [
+        "Matched primary stack: Python / Django",
+        "Experience evidence: Requires 2-5 years experience.",
+    ]
+    card = telegram.format_message(
+        job, "review", 90, reasons, ["Stretch opportunity: permitted wider experience range"]
+    )
+    assert "STRETCH" in card
+    assert "Matched primary stack" in card and "2-5 years experience" in card
+
+
 def test_job_link_is_a_manual_application_button():
     payload = telegram._payload("Card", "https://example.org/jobs/1")
     button = payload["reply_markup"]["inline_keyboard"][0][0]

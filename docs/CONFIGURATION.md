@@ -11,6 +11,7 @@ loading, which CI and the scheduled workflow use. Never commit credentials.
 | `TELEGRAM_BOT_TOKEN` | empty | Bot token; required for delivery |
 | `TELEGRAM_CHAT_ID` | empty | Destination chat; required for delivery |
 | `MAX_ALERTS_PER_RUN` | 30 | At most this many successfully delivered job cards (1–100) |
+| `MAX_STRETCH_ALERTS_PER_RUN` | 5 | Stretch-card cap per run (0–5), always limited by `MAX_ALERTS_PER_RUN` |
 | `MIN_MATCH_SCORE` | 70 | Minimum confirmed-match score |
 | `NOTIFY_REVIEW_CANDIDATES` | true | Include review candidates with clear concern labels |
 | `REVIEW_MIN_SCORE` | 60 | Minimum score for a review card |
@@ -21,9 +22,14 @@ loading, which CI and the scheduled workflow use. Never commit credentials.
 | `DATABASE_PATH` | root `jobs.sqlite3` | SQLite discovery history |
 
 The role/technology preferences are explicit patterns in `app/matching/rules.py`.
-They target backend/full-stack, selected frontend, QA/support, and application/workflow
-roles. Senior and excluded-stack titles remain excluded. Changing a numeric threshold
-does not remove these preferences.
+They target backend, frontend and full-stack development with role-appropriate stack
+evidence. Supporting tools such as SQL, Linux and testing cannot qualify a role alone.
+Standalone QA, support, DevOps, mobile, data/ML and AI/workflow-specialist titles remain
+excluded. Changing a numeric threshold does not remove these preferences.
+
+The normal mandatory-experience ceiling remains two years. The separate stretch cap
+only limits eligible wider-range and qualifying mid-level cards; it does not raise the
+normal experience ceiling. Set `MAX_STRETCH_ALERTS_PER_RUN=0` to disable stretch alerts.
 
 ## Discovery limits
 

@@ -23,6 +23,7 @@ No real Telegram credentials or live source requests are needed.
 | `test_telegram.py` | HTML escaping, review labels, manual links, rejection handling, bounded retry behavior with malformed/nonfinite delay metadata, safe progress and Telegram-only posting. |
 | `test_text.py` | HTML script/style removal, experience paragraph separation, and long remote-location separator regressions. |
 | `test_workflow_history.py` | Read-only acceptance of valid history and rejection of missing, corrupt, or unrelated SQLite snapshots. |
+| `test_workflow_summary.py` | Fixed-category report summaries, failed-delivery counts, and safe unavailable output for missing, malformed, outside-workspace, symlink-loop and deeply nested reports. |
 | [`matching/`](matching/README.md) | Pure qualification and scoring behavior. |
 | [`sources/`](sources/README.md) | Provider/feed/page parsing and request budgets. |
 | `README.md` | This suite inventory and fixture guide. |

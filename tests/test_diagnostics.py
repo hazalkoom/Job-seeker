@@ -23,6 +23,7 @@ def test_diagnostics_only_expose_presence_and_public_configuration(database, mon
     monkeypatch.setattr(storage, "init_db", lambda: pytest.fail("Unexpected migration"))
     report = diagnostics.collect_diagnostics()
     assert report["telegram"] == {"bot_token_present": True, "chat_id_present": True}
+    assert "max_stretch_alerts_per_run" in report["budgets"]
     assert report["database"]["state"] == "ready"
     encoded = json.dumps(report)
     assert "secret-marker" not in encoded and "private-chat" not in encoded
