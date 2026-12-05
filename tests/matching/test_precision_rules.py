@@ -1,3 +1,5 @@
+import pytest
+
 from app.matching import classify, is_relevant_title
 from app.matching.engine import experience_tier
 from app.matching.experience import assess_experience
@@ -191,6 +193,67 @@ def test_rank_applies_total_and_stretch_caps_after_core_priority(job_factory):
     candidates = [(job, classify(job)) for job in [*stretches, core]]
     selected = select_candidates(candidates, 3, 1)
     assert [candidate_tier(job, decision) for job, decision in selected] == ["core", "stretch"]
+
+
+@pytest.mark.parametrize("title", ["Junior Backend Developer", "Mid-level Backend Developer"])
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Requires 1 year of Python experience and 2-5 years of professional experience.",
+        "Experience is not required. Requires 2-5 years of professional Python experience.",
+    ],
+)
+def test_entry_wording_does_not_hide_mandatory_stretch_range(job_factory, title, description):
+    job = job_factory(title=title, description=description)
+    decision = classify(job)
+    assert decision[0] == "review"
+    assert experience_tier(title, job.description) == "stretch"
+    assert candidate_tier(job, decision) == "stretch"
+    assert select_candidates([(job, decision)], 1, 0) == []
+
+
+@pytest.mark.parametrize("requirement", ["Experience is not required", "Requires 0-1 years", "Requires 1 year"])
+def test_explicit_entry_experience_precedes_stronger_two_year_stack(job_factory, requirement):
+    entry = job_factory(description=f"Junior Python backend. {requirement} of professional experience.")
+    normal = job_factory(
+        url="https://example.org/jobs/two-years",
+        description="Junior Python, Django and Node.js backend. Requires 2 years of professional experience.",
+    )
+    candidates = [(normal, classify(normal)), (entry, classify(entry))]
+    assert [candidate_tier(job, decision) for job, decision in candidates] == ["core", "core"]
+    assert select_candidates(candidates, 1, 0) == [(entry, classify(entry))]
+
+
+@pytest.mark.parametrize("entry_wording", ["Requires 1 year of Python experience", "Experience is not required"])
+def test_mandatory_two_years_prevents_entry_experience_priority(job_factory, entry_wording):
+    mixed = job_factory(description=f"Junior Python backend. {entry_wording}. Requires 2 years of experience.")
+    normal = job_factory(
+        url="https://example.org/jobs/two-years",
+        description="Junior Python and Node.js backend. Requires 2 years of professional experience.",
+    )
+    candidates = [(mixed, classify(mixed)), (normal, classify(normal))]
+    assert select_candidates(candidates, 1, 0) == [(normal, classify(normal))]
+    assert not any("no prior professional experience required" in reason for reason in classify(mixed)[2])
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"title": "Junior Frontend Developer", "description": "Next.js is required. Requires 0-1 years experience."},
+        {"description_quality": "summary"},
+    ],
+)
+def test_entry_experience_reviews_precede_normal_two_year_core(job_factory, overrides):
+    review = job_factory(url="https://example.org/jobs/review", **overrides)
+    normal = job_factory(
+        url="https://example.org/jobs/two-years",
+        description="Junior Python and Node.js backend. Requires 2 years of professional experience.",
+    )
+    core = job_factory()
+    candidates = [(normal, classify(normal)), (review, classify(review))]
+    assert candidate_tier(review, classify(review)) == "review"
+    assert select_candidates(candidates, 1, 0) == [(review, classify(review))]
+    assert select_candidates([*candidates, (core, classify(core))], 1, 0) == [(core, classify(core))]
 
 
 def test_mandatory_dotnet_cannot_be_rescued_by_optional_python(job_factory):

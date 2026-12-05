@@ -3,11 +3,10 @@
 from app.config import settings
 from app.matching import qualification as q
 from app.matching.dates import parse_date
-from app.matching.engine import experience_tier
+from app.matching.engine import experience_priority, experience_tier
 from app.models import Job
 from app.urls import ats_posting_key, canonical_job_url
 
-TIERS = {"core": 0, "review": 1, "stretch": 2}
 ROLES = {"fullstack": 0, "backend": 1, "frontend": 2, "software": 3}
 Decision = tuple[str, int, list[str], list[str]]
 Candidate = tuple[Job, Decision]
@@ -51,11 +50,10 @@ def _alertable(status, value):
 
 
 def candidate_rank(job: Job, decision: Decision) -> tuple | None:
-    tier = candidate_tier(job, decision)
-    if not tier:
+    if not candidate_tier(job, decision):
         return None
     return (
-        TIERS[tier],
+        experience_priority(job.title, job.description),
         *_evidence_rank(job, decision),
         -_freshness(job),
         candidate_identity(job),

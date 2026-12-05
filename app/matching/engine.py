@@ -130,7 +130,7 @@ def _experience_errors(evidence):
     if invalid:
         return _invalid_experience_reasons(invalid)
     evidence.concerns.extend(_preferred_experience_notes(experience))
-    if _explicit_no_experience(evidence.description):
+    if _explicit_no_experience(evidence.description) and experience.maximum_required_years is None:
         evidence.reasons.append("Experience evidence: no prior professional experience required")
     elif experience.maximum_required_years is not None:
         evidence.reasons.extend("Experience evidence: " + item for item in experience.required_evidence[:2])
@@ -176,8 +176,6 @@ def _invalid_experience_reasons(mentions):
 def experience_tier(title, description):
     experience = assess_experience(description)
     limit = min(2, settings.max_required_experience_years)
-    if _explicit_no_experience(description) or _entry_year_evidence(description):
-        return "core"
     mentions = [mention for mention in experience.mentions if mention.kind == "required"]
     bounded = [
         m
@@ -188,9 +186,17 @@ def experience_tier(title, description):
         return "stretch" if bounded else "reject"
     if bounded and max(m.maximum_years for m in bounded) > 2:
         return "stretch"
-    if mentions:
-        return "core"
-    return "review"
+    return "core" if mentions or _explicit_no_experience(description) else "review"
+
+
+def experience_priority(title: str, description: str) -> int:
+    """Order all mandatory experience requirements before comparing stack strength."""
+    if experience_tier(title, description) == "stretch":
+        return 3
+    required = [mention for mention in assess_experience(description).mentions if mention.kind == "required"]
+    if required:
+        return 0 if all(mention.bounded and mention.maximum_years <= 1 for mention in required) else 1
+    return 0 if _explicit_no_experience(description) else 2
 
 
 def _explicit_no_experience(description):

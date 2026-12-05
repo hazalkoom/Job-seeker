@@ -8,7 +8,7 @@ This package decides whether a normalized listing is a `match`, `review`, or
 | `__init__.py` | Public exports: `classify` and `is_relevant_title`. |
 | `engine.py` | Coordinates title, stack, work-rights, experience, location, freshness, and quality checks. `Evidence` holds a single decision's reasons and concerns; `classify(Job)` returns status, score, reasons, and concerns. |
 | `qualification.py` | Identifies backend/frontend/full-stack role families, supported primary stack evidence, unsupported mandatory stack requirements, and nearby framework gaps. |
-| `priority.py` | Assigns core/review/stretch tiers, canonical identities and deterministic selection ranks shared by preview and delivery. |
+| `priority.py` | Assigns core/review/stretch tiers, canonical identities and deterministic experience-first selection ranks shared by preview and delivery. |
 | `rules.py` | Declarative target/excluded roles, technologies, seniority, language, city, country, and regional patterns. Preferences belong here rather than inside source adapters. |
 | `dates.py` | `parse_date` handles ISO timestamps and epoch seconds/milliseconds; naive timestamps are treated as UTC. `posting_age` checks the configured freshness window and rejects missing, invalid, or unexpectedly future dates. |
 | `eligibility.py` | Separates workplace location from permission to work from Egypt. Explicit restrictions and versioned explicit country lists and structured country/timezone fields take priority over local-office shortcuts and broad worldwide language. Unknown or conflicting eligibility stays review-only. |
@@ -34,7 +34,12 @@ Mandatory stack and framework checks preserve dots inside technology names, incl
 `.NET` and `Next.js`, while keeping separate mandatory and optional clauses distinct.
 
 Within eligible alerts, bounded wider experience and qualifying mid-level titles are
-stretch tier; junior roles with unstated years remain review tier.
+stretch tier, including when another requirement asks for one year or less. Junior
+roles with unstated years remain review tier. Explicit no-experience or at-most-one-year
+requirements precede the normal two-year ceiling, then unstated years, then stretch.
+That experience order applies before stack strength, review concerns and role family.
+Every mandatory experience mention contributes to the priority, while aggregate tier
+labels stay unchanged.
 
 A remote label is workplace evidence, not worldwide eligibility. Missing original
 dates, incomplete descriptions, and uncertain hiring geography remain distinguishable.
